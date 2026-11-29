@@ -46,10 +46,10 @@ class WLMixin:
         _, prenlp, _, nlp = self._get_perturbations(parameters)
         she = self._get_she_tracer(parameters, nlp)
         if self.mode == "coupled":
-            cell_all_th = AngularTwoPoint(she, she).get_pseudo_Cl(0, prenlp.k, self.mixmat)
+            cell_all_th = AngularTwoPoint(she, she).get_pseudo_Cl(0, nlp.k, self.mixmat)
             vec = np.array([cell_all_th[key][0, 0] for key in self.WL_keys]).flatten()
         else:
-            cell_all_th = AngularTwoPoint(she, she).get_Cl(self.data["ells"], 0, prenlp.k)
+            cell_all_th = AngularTwoPoint(she, she).get_Cl(self.data["ells"], 0, nlp.k)
             vec = np.array([cell_all_th[key][0, 0] for key in self.WL_keys]).flatten()
         self.theory_prediction.update(cell_all_th)
         return np.concatenate([v, vec])
@@ -96,10 +96,10 @@ class GCphMixin:
         _, prenlp, _, nlp = self._get_perturbations(parameters)
         pos = self._get_pos_tracer(parameters, nlp)
         if self.mode == "coupled":
-            cell_all_th = AngularTwoPoint(pos, pos).get_pseudo_Cl(0, prenlp.k, self.mixmat)
+            cell_all_th = AngularTwoPoint(pos, pos).get_pseudo_Cl(0, nlp.k, self.mixmat)
             vec = np.array([cell_all_th[key] for key in self.GG_keys]).flatten()
         else:
-            cell_all_th = AngularTwoPoint(pos, pos).get_Cl(self.data["ells"], 0, prenlp.k)
+            cell_all_th = AngularTwoPoint(pos, pos).get_Cl(self.data["ells"], 0, nlp.k)
             vec = np.array([cell_all_th[key] for key in self.GG_keys]).flatten()
         self.theory_prediction.update(cell_all_th)
         return np.concatenate([v, vec])
@@ -149,10 +149,10 @@ class GGLMixin:
         pos = self._get_pos_tracer(parameters, nlp)
         she = self._get_she_tracer(parameters, nlp)
         if self.mode == "coupled":
-            cell_all_th = AngularTwoPoint(pos, she).get_pseudo_Cl(0, prenlp.k, self.mixmat)
+            cell_all_th = AngularTwoPoint(pos, she).get_pseudo_Cl(0, nlp.k, self.mixmat)
             vec = np.array([cell_all_th[key][0] for key in self.GGL_keys]).flatten()
         else:
-            cell_all_th = AngularTwoPoint(pos, she).get_Cl(self.data["ells"], 0, prenlp.k)
+            cell_all_th = AngularTwoPoint(pos, she).get_Cl(self.data["ells"], 0, nlp.k)
             vec = np.array([cell_all_th[key][0] for key in self.GGL_keys]).flatten()
         self.theory_prediction.update(cell_all_th)
         return np.concatenate([v, vec])

@@ -377,11 +377,11 @@ class PhotoLikelihoodBase:
             lin_perturbations_growth=prelp,
             nl_perturbations_growth=prenlp,
         )
-        # sigma8_0() self-memoizes by overwriting `nlp.sigma8_0` with its
+        # sigma8_0() self-memoizes by overwriting `lp.sigma8_0` with its
         # result on first call, so it must be called exactly once per nlp
         # instance -- here, rather than in each mixin (which would fail on
-        # the second mixin to see this shared, cached nlp).
-        self.derived["sigma8_0"] = prelp.sigma8_0()
+        # the second mixin to see this shared, cached lp).
+        self.derived["sigma8_0"] = lp.sigma8_0()
         result = (background, prenlp, lp, nlp)
         self._perturbations_cache = (key, result)
         # Loop computers depend only on the cosmology; drop the old ones.
