@@ -1,6 +1,6 @@
 # CMB lensing cross Euclid photometric likelihoods
 
-These classes implement Gaussian likelihoods for cross-correlations between CMB lensing and Euclid photometric primary probes, covering angular power spectra (Cls). These likelihoods currently support only decoupled mode.
+These classes implement Gaussian likelihoods for cross-correlations between CMB lensing and Euclid photometric primary probes, covering angular power spectra (Cls). They always use the Limber approximation.
 
 ---
 
