@@ -20,9 +20,9 @@ show_source: true
 options:
 show_source: true
 
-## CMBLxGCMixin
+## CMBLxGCphMixin
 
-::: cloelike.EuclidLikelihood_CMBLensingCross.CMBLxGCMixin
+::: cloelike.EuclidLikelihood_CMBLensingCross.CMBLxGCphMixin
 options:
 show_source: true
 
@@ -34,21 +34,21 @@ show_source: true
 options:
 show_source: true
 
-## EuclidLikelihood_CMBLxGC
+## EuclidLikelihood_CMBLxGCph
 
-::: cloelike.EuclidLikelihood_CMBLensingCross.EuclidLikelihood_CMBLxGC
-options:
-show_source: true
-
-## EuclidLikelihood_GCph_CMBLxGC
-
-::: cloelike.EuclidLikelihood_CMBLensingCross.EuclidLikelihood_GCph_CMBLxGC
+::: cloelike.EuclidLikelihood_CMBLensingCross.EuclidLikelihood_CMBLxGCph
 options:
 show_source: true
 
 ## EuclidLikelihood_WL_CMBLxWL
 
 ::: cloelike.EuclidLikelihood_CMBLensingCross.EuclidLikelihood_WL_CMBLxWL
+options:
+show_source: true
+
+## EuclidLikelihood_GCph_CMBLxGCph
+
+::: cloelike.EuclidLikelihood_CMBLensingCross.EuclidLikelihood_GCph_CMBLxGCph
 options:
 show_source: true
 

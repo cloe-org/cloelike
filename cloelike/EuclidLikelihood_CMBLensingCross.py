@@ -22,7 +22,7 @@ class CMBLensingTracerMixin:
 
 class CMBLxWLMixin(CMBLensingTracerMixin):
     """
-    Mixin class providing CMB lensing (CMBL) x WL specific functionality for CMB lensing x WL likelihoods.
+    Mixin class providing CMB lensing x WL (CMBLxWL) specific functionality for CMBLxWL likelihoods.
     """
 
     def __init__(self, *args, **kwargs):
@@ -70,9 +70,9 @@ class CMBLxWLMixin(CMBLensingTracerMixin):
         return np.concatenate([v, vec])
 
 
-class CMBLxGCMixin(CMBLensingTracerMixin):
+class CMBLxGCphMixin(CMBLensingTracerMixin):
     """
-    Mixin class providing CMB lensing (CMBL) x GC specific functionality for CMB lensing x GC likelihoods.
+    Mixin class providing CMB lensing x GCph (CMBLxGCph) specific functionality for CMBLxGCph likelihoods.
     """
 
     def __init__(self, *args, **kwargs):
@@ -145,14 +145,14 @@ class EuclidLikelihood_CMBLxWL(CMBLxWLMixin, PhotoLikelihoodBase):
     pass
 
 
-class EuclidLikelihood_CMBLxGC(CMBLxGCMixin, PhotoLikelihoodBase):
+class EuclidLikelihood_CMBLxGCph(CMBLxGCphMixin, PhotoLikelihoodBase):
     """
-    EuclidLikelihood_CMBLxGC computes the CMB lensing x galaxy clustering likelihood for photometric data
+    EuclidLikelihood_CMBLxGCph computes the CMB lensing x galaxy clustering likelihood for photometric data
     using the Euclid survey specifications.
 
     Inherits from:
         PhotoLikelihoodBase: Base class for photometric likelihoods.
-        CMBLxGCMixin: Mixin providing CMB lensing x GCph-specific functionality.
+        CMBLxGCphMixin: Mixin providing CMB lensing x GCph-specific functionality.
 
     Parameters
     ----------
@@ -172,20 +172,20 @@ class EuclidLikelihood_CMBLxGC(CMBLxGCMixin, PhotoLikelihoodBase):
 
     pass
 
-class EuclidLikelihood_GCph_CMBLxGC(
-    GCphMixin, CMBLxGCMixin, PhotoLikelihoodBase):
+class EuclidLikelihood_GCph_CMBLxGCph(
+    GCphMixin, CMBLxGCphMixin, PhotoLikelihoodBase):
     """
-    EuclidLikelihood_GCph_CMBLxGC combines galaxy clustering (GCph) and CMB lensing x GCph likelihoods for photometric cosmological analyses, supporting scale cuts and masking.
+    EuclidLikelihood_GCph_CMBLxGCph combines galaxy clustering (GCph) and CMB lensing x GCph likelihoods for photometric cosmological analyses, supporting scale cuts and masking.
 
     Inherits from:
         PhotoLikelihoodBase: Base class for photometric likelihoods.
         GCphMixin: Mixin providing galaxy clustering specific functionality.
-        CMBLxGCMixin: Mixin providing CMB lensing x GCph-specific functionality.
+        CMBLxGCphMixin: Mixin providing CMB lensing x GCph-specific functionality.
 
     Note: The order of inheritance matters due to the method resolution order (MRO) in Python
     and how mixins extend the base class functionality. Each mixin appends its block after
     the blocks of the mixins that follow it in the MRO, so the data vector, and therefore
-    the covariance matrix blocks, are ordered CMBLxGC, GCph.
+    the covariance matrix blocks, are ordered CMBLxGCph, GCph.
 
     Parameters
     ----------
@@ -239,7 +239,7 @@ class EuclidLikelihood_WL_CMBLxWL(
     pass
 
 class EuclidLikelihood_5x2pt(
-    GCphMixin, GGLMixin, WLMixin, CMBLxGCMixin, CMBLxWLMixin, PhotoLikelihoodBase
+    GCphMixin, GGLMixin, WLMixin, CMBLxGCphMixin, CMBLxWLMixin, PhotoLikelihoodBase
 ):
     """
     EuclidLikelihood_5x2pt combines weak lensing (WL), galaxy clustering (GCph), galaxy-galaxy lensing (GGL), CMB lensing x weak lensing and CMB lensing x GCph likelihoods for photometric cosmological analyses, supporting scale cuts and masking.
@@ -249,13 +249,13 @@ class EuclidLikelihood_5x2pt(
         GCphMixin: Mixin providing galaxy clustering specific functionality.
         GGLMixin: Mixin providing galaxy-galaxy lensing specific functionality.
         WLMixin: Mixin providing weak lensing specific functionality.
-        CMBLxGCMixin: Mixin providing CMB lensing x GCph-specific functionality.
+        CMBLxGCphMixin: Mixin providing CMB lensing x GCph-specific functionality.
         CMBLxWLMixin: Mixin providing CMB lensing x WL-specific functionality.
 
     Note: The order of inheritance matters due to the method resolution order (MRO) in Python
     and how mixins extend the base class functionality. Each mixin appends its block after
     the blocks of the mixins that follow it in the MRO, so the data vector, and therefore
-    the covariance matrix blocks, are ordered CMBLxWL, CMBLxGC, WL, GGL and GCph.
+    the covariance matrix blocks, are ordered CMBLxWL, CMBLxGCph, WL, GGL and GCph.
 
     Parameters
     ----------
@@ -276,19 +276,19 @@ class EuclidLikelihood_5x2pt(
     pass
 
 
-class EuclidLikelihood_CMBLx(CMBLxGCMixin, CMBLxWLMixin, PhotoLikelihoodBase):
+class EuclidLikelihood_CMBLx(CMBLxGCphMixin, CMBLxWLMixin, PhotoLikelihoodBase):
     """
     EuclidLikelihood_CMBLx combines CMB lensing x weak lensing and CMB lensing x GCph likelihoods for photometric cosmological analyses, supporting scale cuts and masking.
 
     Inherits from:
         PhotoLikelihoodBase: Base class for photometric likelihoods.
-        CMBLxGCMixin: Mixin providing CMB lensing x GCph-specific functionality.
+        CMBLxGCphMixin: Mixin providing CMB lensing x GCph-specific functionality.
         CMBLxWLMixin: Mixin providing CMB lensing x WL-specific functionality.
 
     Note: The order of inheritance matters due to the method resolution order (MRO) in Python
     and how mixins extend the base class functionality. Each mixin appends its block after
     the blocks of the mixins that follow it in the MRO, so the data vector, and therefore
-    the covariance matrix blocks, are ordered CMBLxWL and CMBLxGC.
+    the covariance matrix blocks, are ordered CMBLxWL and CMBLxGCph.
 
     Parameters
     ----------
