@@ -32,19 +32,19 @@ dndz = np.array([gaussian_nz(mean) for mean in np.linspace(0.5, 1.5, nb_bins)])
 
 bins = range(1, nb_bins + 1)
 CMBLxWL_keys = [("CMBL", "SHE", 1, i) for i in bins]
-CMBLxGC_keys = [("CMBL", "POS", 1, i) for i in bins]
+CMBLxGCph_keys = [("CMBL", "POS", 1, i) for i in bins]
 WL_keys = [("SHE", "SHE", i, j) for i in bins for j in bins if j >= i]
 GGL_keys = [("POS", "SHE", i, j) for i in bins for j in bins]
-GC_keys = [("POS", "POS", i, j) for i in bins for j in bins if j >= i]
+GCph_keys = [("POS", "POS", i, j) for i in bins for j in bins if j >= i]
 
 # Keys of each likelihood, in the order of its data vector.
 keys = {
     EuclidLikelihood_CMBLxWL: CMBLxWL_keys,
-    EuclidLikelihood_CMBLxGCph: CMBLxGC_keys,
+    EuclidLikelihood_CMBLxGCph: CMBLxGCph_keys,
     EuclidLikelihood_WL_CMBLxWL: CMBLxWL_keys + WL_keys,
-    EuclidLikelihood_GCph_CMBLxGCph: CMBLxGC_keys + GC_keys,
-    EuclidLikelihood_CMBLx: CMBLxWL_keys + CMBLxGC_keys,
-    EuclidLikelihood_5x2pt: CMBLxWL_keys + CMBLxGC_keys + WL_keys + GGL_keys + GC_keys,
+    EuclidLikelihood_GCph_CMBLxGCph: CMBLxGCph_keys + GCph_keys,
+    EuclidLikelihood_CMBLx: CMBLxWL_keys + CMBLxGCph_keys,
+    EuclidLikelihood_5x2pt: CMBLxWL_keys + CMBLxGCph_keys + WL_keys + GGL_keys + GCph_keys,
 }
 
 

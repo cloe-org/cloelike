@@ -10,7 +10,7 @@ class CMBLensingTracerMixin:
 
     def _get_cmbl_tracer(self, parameters, nlp):
         """Build (and cache) the CMBLensingTracer for the given parameters/nlp, so
-        CMBLxWL and CMBLxGC do not each rebuild it within the same call."""
+        CMBLxWL and CMBLxGCph do not each rebuild it within the same call."""
         key = self._cosmo_key(parameters)
         cached = getattr(self, "_cmbl_tracer_cache", None)
         if cached is not None and cached[0] == key:
@@ -77,12 +77,12 @@ class CMBLxGCphMixin(CMBLensingTracerMixin):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)  # Call the next class in the MRO
-        self._init_cmblxgc()
+        self._init_cmblxgcph()
 
-    def _init_cmblxgc(self):
+    def _init_cmblxgcph(self):
         self.n_pos_bins = self.data["dndz_pos"].shape[0]
         self._init_pos_keys()
-        self.CMBLxGC_keys = [
+        self.CMBLxGCph_keys = [
             ("CMBL", "POS", 1, i) for i in range(1, self.n_pos_bins + 1)
         ]
 
@@ -91,14 +91,14 @@ class CMBLxGCphMixin(CMBLensingTracerMixin):
         vec = np.concatenate(
             [
                 self._masking(self.data["ells"], self.scale_cuts[key])
-                for key in self.CMBLxGC_keys
+                for key in self.CMBLxGCph_keys
             ]
         )
         return np.concatenate([v, vec])
 
     def get_data_vector_full(self):
         v = super().get_data_vector_full()
-        vec = np.array([self.data["cells"][key] for key in self.CMBLxGC_keys]).flatten()
+        vec = np.array([self.data["cells"][key] for key in self.CMBLxGCph_keys]).flatten()
         return np.concatenate([v, vec])
 
     def get_theory_vector_full(self, parameters):
@@ -110,10 +110,10 @@ class CMBLxGCphMixin(CMBLensingTracerMixin):
             cell_all_th = AngularTwoPoint(cmbl, pos).get_pseudo_Cl(
                 0, nlp.k, self.mixmat
             )
-            vec = np.array([cell_all_th[key] for key in self.CMBLxGC_keys]).flatten()
+            vec = np.array([cell_all_th[key] for key in self.CMBLxGCph_keys]).flatten()
         else:
             cell_all_th = AngularTwoPoint(cmbl, pos).get_Cl(self.data["ells"], 0, nlp.k)
-            vec = np.array([cell_all_th[key] for key in self.CMBLxGC_keys]).flatten()
+            vec = np.array([cell_all_th[key] for key in self.CMBLxGCph_keys]).flatten()
         self.theory_prediction.update(cell_all_th)
         return np.concatenate([v, vec])
 
