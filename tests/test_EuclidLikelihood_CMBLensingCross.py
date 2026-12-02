@@ -9,6 +9,8 @@ from cloelib.cosmology.HMcode2020Emu_cosmology import (
 from cloelike.EuclidLikelihood_CMBLensingCross import (
     EuclidLikelihood_CMBLxGC,
     EuclidLikelihood_CMBLxWL,
+    EuclidLikelihood_GCph_CMBLxGC,
+    EuclidLikelihood_WL_CMBLxWL,
     EuclidLikelihood_CMBLx,
     EuclidLikelihood_5x2pt,
 )
@@ -39,6 +41,8 @@ GC_keys = [("POS", "POS", i, j) for i in bins for j in bins if j >= i]
 keys = {
     EuclidLikelihood_CMBLxWL: CMBLxWL_keys,
     EuclidLikelihood_CMBLxGC: CMBLxGC_keys,
+    EuclidLikelihood_GCph_CMBLxGC: CMBLxGC_keys + GC_keys,
+    EuclidLikelihood_WL_CMBLxWL: CMBLxWL_keys + WL_keys,
     EuclidLikelihood_CMBLx: CMBLxWL_keys + CMBLxGC_keys,
     EuclidLikelihood_5x2pt: CMBLxWL_keys + CMBLxGC_keys + WL_keys + GGL_keys + GC_keys,
 }
@@ -125,16 +129,21 @@ def test_CMBLxWL_likelihood(mock_cells):
     like = make_likelihood(EuclidLikelihood_CMBLxWL, mock_cells)
     assert like.loglike(fiducial_params()) == pytest.approx(0, abs=1e-8)
 
-
 def test_CMBLxGC_likelihood(mock_cells):
     like = make_likelihood(EuclidLikelihood_CMBLxGC, mock_cells)
     assert like.loglike(fiducial_params()) == pytest.approx(0, abs=1e-8)
 
+def test_GCph_CMBLxGC_likelihood(mock_cells):
+    like = make_likelihood(EuclidLikelihood_GCph_CMBLxGC, mock_cells)
+    assert like.loglike(fiducial_params()) == pytest.approx(0, abs=1e-8)
+
+def test_WL_CMBLxWL_likelihood(mock_cells):
+    like = make_likelihood(EuclidLikelihood_WL_CMBLxWL, mock_cells)
+    assert like.loglike(fiducial_params()) == pytest.approx(0, abs=1e-8)
 
 def test_CMBLx_likelihood(mock_cells):
     like = make_likelihood(EuclidLikelihood_CMBLx, mock_cells)
     assert like.loglike(fiducial_params()) == pytest.approx(0, abs=1e-8)
-
 
 def test_5x2pt_likelihood(mock_cells):
     like = make_likelihood(EuclidLikelihood_5x2pt, mock_cells)

@@ -13,6 +13,8 @@ __all__ = [
     "EuclidLikelihood_GCspectro_Pls_BAO",
     "EuclidLikelihood_CMBLxGC",
     "EuclidLikelihood_CMBLxWL",
+    "EuclidLikelihood_GCph_CMBLxGC",
+    "EuclidLikelihood_WL_CMBLxWL",
     "EuclidLikelihood_CMBLx",
     "EuclidLikelihood_5x2pt",
 ]
@@ -33,6 +35,8 @@ from .EuclidLikelihood_GCspectro_Pls_BAO import EuclidLikelihood_GCspectro_Pls_B
 from .EuclidLikelihood_CMBLensingCross import (
     EuclidLikelihood_CMBLxGC,
     EuclidLikelihood_CMBLxWL,
+    EuclidLikelihood_GCph_CMBLxGC,
+    EuclidLikelihood_WL_CMBLxWL,
     EuclidLikelihood_CMBLx,
     EuclidLikelihood_5x2pt,
 )
