@@ -139,7 +139,7 @@ class EuclidLikelihood_CMBLxWL(CMBLxWLMixin, PhotoLikelihoodBase):
     NonLinPerturbations : object
         Instance representing non-linear perturbations.
     mode : str, optional
-        Mode of operation, default is "decoupled".
+        Mode of operation, default is "coupled".
     """
 
     pass
@@ -167,11 +167,76 @@ class EuclidLikelihood_CMBLxGC(CMBLxGCMixin, PhotoLikelihoodBase):
     NonLinPerturbations : object
         Instance representing non-linear perturbations.
     mode : str, optional
-        Mode of operation, default is "decoupled".
+        Mode of operation, default is "coupled".
     """
 
     pass
 
+class EuclidLikelihood_GCph_CMBLxGC(
+    GCphMixin, CMBLxGCMixin, PhotoLikelihoodBase):
+    """
+    EuclidLikelihood_GCph_CMBLxGC combines galaxy clustering (GCph) and CMB lensing x GCph likelihoods for photometric cosmological analyses, supporting scale cuts and masking.
+
+    Inherits from:
+        PhotoLikelihoodBase: Base class for photometric likelihoods.
+        GCphMixin: Mixin providing galaxy clustering specific functionality.
+        CMBLxGCMixin: Mixin providing CMB lensing x GCph-specific functionality.
+
+    Note: The order of inheritance matters due to the method resolution order (MRO) in Python
+    and how mixins extend the base class functionality. Each mixin appends its block after
+    the blocks of the mixins that follow it in the MRO, so the data vector, and therefore
+    the covariance matrix blocks, are ordered CMBLxGC, GCph.
+
+    Parameters
+    ----------
+    data : dict
+        Dictionary containing observational data vectors and related metadata.
+    settings : dict
+        Configuration settings for the likelihood calculation.
+    Background : object
+        Instance providing background cosmology calculations.
+    LinPerturbations : object
+        Instance for linear perturbation theory calculations.
+    NonLinPerturbations : object
+        Instance for non-linear perturbation theory calculations.
+    mode : str, optional
+        Mode for likelihood calculation, default is "coupled".
+    """
+
+    pass
+
+class EuclidLikelihood_WL_CMBLxWL(
+    WLMixin, CMBLxWLMixin, PhotoLikelihoodBase):
+    """
+    EuclidLikelihood_WL_CMBLxWL combines weak lensing (WL) and CMB lensing x weak lensing likelihoods for photometric cosmological analyses, supporting scale cuts and masking.
+
+    Inherits from:
+        PhotoLikelihoodBase: Base class for photometric likelihoods.
+        WLMixin: Mixin providing weak lensing specific functionality.
+        CMBLxWLMixin: Mixin providing CMB lensing x WL-specific functionality.
+
+    Note: The order of inheritance matters due to the method resolution order (MRO) in Python
+    and how mixins extend the base class functionality. Each mixin appends its block after
+    the blocks of the mixins that follow it in the MRO, so the data vector, and therefore
+    the covariance matrix blocks, are ordered CMBLxWL, WL.
+
+    Parameters
+    ----------
+    data : dict
+        Dictionary containing observational data vectors and related metadata.
+    settings : dict
+        Configuration settings for the likelihood calculation.
+    Background : object
+        Instance providing background cosmology calculations.
+    LinPerturbations : object
+        Instance for linear perturbation theory calculations.
+    NonLinPerturbations : object
+        Instance for non-linear perturbation theory calculations.
+    mode : str, optional
+        Mode for likelihood calculation, default is "coupled".
+    """
+
+    pass
 
 class EuclidLikelihood_5x2pt(
     GCphMixin, GGLMixin, WLMixin, CMBLxGCMixin, CMBLxWLMixin, PhotoLikelihoodBase
@@ -205,7 +270,7 @@ class EuclidLikelihood_5x2pt(
     NonLinPerturbations : object
         Instance for non-linear perturbation theory calculations.
     mode : str, optional
-        Mode for likelihood calculation, default is "decoupled".
+        Mode for likelihood calculation, default is "coupled".
     """
 
     pass
@@ -238,7 +303,7 @@ class EuclidLikelihood_CMBLx(CMBLxGCMixin, CMBLxWLMixin, PhotoLikelihoodBase):
     NonLinPerturbations : object
         Instance for non-linear perturbation theory calculations.
     mode : str, optional
-        Mode for likelihood calculation, default is "decoupled".
+        Mode for likelihood calculation, default is "coupled".
     """
 
     pass
