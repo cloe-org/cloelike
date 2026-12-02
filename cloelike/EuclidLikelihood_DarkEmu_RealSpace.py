@@ -59,6 +59,8 @@ def _extract_hod_params(parameters: dict, fixed_hod: dict) -> DarkEmuHODParamete
         "sat_dist_type",
         "alpha_inc",
         "logM_inc",
+        "alpha_inc_gal",
+        "logM_inc_gal",
     ]
     hod_dict = {}
     for k in hod_keys:
