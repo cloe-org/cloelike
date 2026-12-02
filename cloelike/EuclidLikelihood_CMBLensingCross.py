@@ -98,7 +98,9 @@ class CMBLxGCphMixin(CMBLensingTracerMixin):
 
     def get_data_vector_full(self):
         v = super().get_data_vector_full()
-        vec = np.array([self.data["cells"][key] for key in self.CMBLxGCph_keys]).flatten()
+        vec = np.array(
+            [self.data["cells"][key] for key in self.CMBLxGCph_keys]
+        ).flatten()
         return np.concatenate([v, vec])
 
     def get_theory_vector_full(self, parameters):

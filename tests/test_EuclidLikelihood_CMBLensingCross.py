@@ -44,7 +44,11 @@ keys = {
     EuclidLikelihood_WL_CMBLxWL: CMBLxWL_keys + WL_keys,
     EuclidLikelihood_GCph_CMBLxGCph: CMBLxGCph_keys + GCph_keys,
     EuclidLikelihood_CMBLx: CMBLxWL_keys + CMBLxGCph_keys,
-    EuclidLikelihood_5x2pt: CMBLxWL_keys + CMBLxGCph_keys + WL_keys + GGL_keys + GCph_keys,
+    EuclidLikelihood_5x2pt: CMBLxWL_keys
+    + CMBLxGCph_keys
+    + WL_keys
+    + GGL_keys
+    + GCph_keys,
 }
 
 
