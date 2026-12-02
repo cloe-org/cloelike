@@ -129,21 +129,26 @@ def test_CMBLxWL_likelihood(mock_cells):
     like = make_likelihood(EuclidLikelihood_CMBLxWL, mock_cells)
     assert like.loglike(fiducial_params()) == pytest.approx(0, abs=1e-8)
 
+
 def test_CMBLxGCph_likelihood(mock_cells):
     like = make_likelihood(EuclidLikelihood_CMBLxGCph, mock_cells)
     assert like.loglike(fiducial_params()) == pytest.approx(0, abs=1e-8)
+
 
 def test_WL_CMBLxWL_likelihood(mock_cells):
     like = make_likelihood(EuclidLikelihood_WL_CMBLxWL, mock_cells)
     assert like.loglike(fiducial_params()) == pytest.approx(0, abs=1e-8)
 
+
 def test_GCph_CMBLxGCph_likelihood(mock_cells):
     like = make_likelihood(EuclidLikelihood_GCph_CMBLxGCph, mock_cells)
     assert like.loglike(fiducial_params()) == pytest.approx(0, abs=1e-8)
 
+
 def test_CMBLx_likelihood(mock_cells):
     like = make_likelihood(EuclidLikelihood_CMBLx, mock_cells)
     assert like.loglike(fiducial_params()) == pytest.approx(0, abs=1e-8)
+
 
 def test_5x2pt_likelihood(mock_cells):
     like = make_likelihood(EuclidLikelihood_5x2pt, mock_cells)

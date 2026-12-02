@@ -172,8 +172,8 @@ class EuclidLikelihood_CMBLxGCph(CMBLxGCphMixin, PhotoLikelihoodBase):
 
     pass
 
-class EuclidLikelihood_GCph_CMBLxGCph(
-    GCphMixin, CMBLxGCphMixin, PhotoLikelihoodBase):
+
+class EuclidLikelihood_GCph_CMBLxGCph(GCphMixin, CMBLxGCphMixin, PhotoLikelihoodBase):
     """
     EuclidLikelihood_GCph_CMBLxGCph combines galaxy clustering (GCph) and CMB lensing x GCph likelihoods for photometric cosmological analyses, supporting scale cuts and masking.
 
@@ -205,8 +205,8 @@ class EuclidLikelihood_GCph_CMBLxGCph(
 
     pass
 
-class EuclidLikelihood_WL_CMBLxWL(
-    WLMixin, CMBLxWLMixin, PhotoLikelihoodBase):
+
+class EuclidLikelihood_WL_CMBLxWL(WLMixin, CMBLxWLMixin, PhotoLikelihoodBase):
     """
     EuclidLikelihood_WL_CMBLxWL combines weak lensing (WL) and CMB lensing x weak lensing likelihoods for photometric cosmological analyses, supporting scale cuts and masking.
 
@@ -237,6 +237,7 @@ class EuclidLikelihood_WL_CMBLxWL(
     """
 
     pass
+
 
 class EuclidLikelihood_5x2pt(
     GCphMixin, GGLMixin, WLMixin, CMBLxGCphMixin, CMBLxWLMixin, PhotoLikelihoodBase
