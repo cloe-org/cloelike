@@ -1,8 +1,6 @@
 import numpy as np
-import warnings
 
 from copy import deepcopy
-from dataclasses import replace
 from scipy.linalg import block_diag
 from typing import Optional
 
@@ -293,7 +291,7 @@ class EuclidLikelihood_GCspectro_xils_BAO:
         dv, cv = data_z["datavec_xils"], data_z["covariance"]
         s_fac, xi_fac, cov_fac = 1.0 / fid_h, 1.0, 1.0
 
-        entry = {"nbar": 1.0, "s": dv.s * k_fac}
+        entry = {"nbar": 1.0, "s": dv.s * s_fac}
         entry.update({f"xis{ell}": dv.multipoles[ell] * xi_fac for ell in self.ells})
 
         bao = data_z["datavec_BAO"]

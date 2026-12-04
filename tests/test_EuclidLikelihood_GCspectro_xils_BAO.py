@@ -14,8 +14,8 @@ from cloelike.EuclidLikelihood_GCspectro_xils_BAO import (
 
 # --- euclidlib imports ---
 from euclidlib.le3.twopcf_gc import (
-    two_point_correlation_multipoles,
-    two_point_correlation_multipole_covariance,
+    twopoint_correlation_multipoles,
+    twopoint_correlation_multipole_covariance,
 )
 from euclidlib.le3.bao_gc import BAO_alphas
 
@@ -55,11 +55,11 @@ default_pars = {
 
 # --- Zenodo paths and filenames ---
 # FS data vector
-path_FS = "https://zenodo.org/records/18711304/files/"
-file_datavec_FS = "mps_pk_GCspectro_comet_EFT_z{}.fits"
+path_FS = "https://zenodo.org/records/21026624/files/"
+file_datavec_FS = "mps_xi_GCspectro_z{}.fits"
 # Joint FS+BAO covariance
-path_cov = "https://zenodo.org/records/21219969/files/"
-file_cov = "cov_pk_Gauss_GCspectro_FS+BAO_comet_EFT_z{}_2500deg2.fits"
+path_cov = "https://zenodo.org/records/24834153/files/"
+file_cov = "cov_xi_Gauss_GCspectro_FSBAO_z{}.fits"
 # BAO alphas
 path_BAO = "https://zenodo.org/records/19729182/files/"
 file_datavec_BAO = "EUC_LE3_BAO_ALPHAS_Z{}.fits"
@@ -81,7 +81,6 @@ def data_setup(tmp_path_factory):
         download_file(
             path_FS + file_datavec_FS.format(z), tmpdir / file_datavec_FS.format(z)
         )
-        download_file(path_FS + file_mixing.format(z), tmpdir / file_mixing.format(z))
         download_file(path_cov + file_cov.format(z), tmpdir / file_cov.format(z))
 
     for z in labels_BAO:
@@ -90,24 +89,20 @@ def data_setup(tmp_path_factory):
         )
 
     for ii, z in enumerate(labels_FS):
-        datavec_FS = power_spectrum_multipoles(tmpdir / file_datavec_FS.format(z))[
-            ("SPE", "SPE", 0, 0)
-        ]
-        covariance = power_spectrum_multipole_covariance(
+        datavec_FS = twopoint_correlation_multipoles(
+            tmpdir / file_datavec_FS.format(z)
+        )[("SPE", "SPE", 0, 0)]
+        covariance = twopoint_correlation_multipole_covariance(
             tmpdir / file_cov.format(z), include_BAO=True
         )[("SPE", "SPE", 0, 0)]
-        mixing = power_spectrum_multipole_mixing_matrix(tmpdir / file_mixing.format(z))[
-            ("SPE", "SPE", 0, 0)
-        ]
         datavec_BAO = BAO_alphas(tmpdir / file_datavec_BAO.format(labels_BAO[ii]))[
             ("SPE", "SPE", 0, 0)
         ]
 
         data["GCspectro"][z] = {
-            "datavec_Pls": datavec_FS,
+            "datavec_xils": datavec_FS,
             "datavec_BAO": datavec_BAO,
             "covariance": covariance,
-            "mixing": mixing,
         }
 
     return data
@@ -116,7 +111,7 @@ def data_setup(tmp_path_factory):
 @pytest.fixture(scope="module")
 def settings_setup(data_setup):
     fid_h = (
-        data_setup["GCspectro"][labels_FS[0]]["datavec_Pls"].fiducial_cosmology["H0"]
+        data_setup["GCspectro"][labels_FS[0]]["datavec_xils"].fiducial_cosmology["H0"]
         / 100.0
     )
 
@@ -198,7 +193,7 @@ def alpha_iso_AP_data(data):
 
 
 def test_likelihood_negative_or_zero(data_setup, settings_setup):
-    like = EuclidLikelihood_GCspectro_Pls_BAO(
+    like = EuclidLikelihood_GCspectro_xils_BAO(
         data=data_setup,
         settings=settings_setup,
         Background=CAMBBackground,
@@ -210,7 +205,7 @@ def test_likelihood_negative_or_zero(data_setup, settings_setup):
 
 
 def test_likelihood_changes_with_parameters(data_setup, settings_setup):
-    like = EuclidLikelihood_GCspectro_Pls_BAO(
+    like = EuclidLikelihood_GCspectro_xils_BAO(
         data=data_setup,
         settings=settings_setup,
         Background=CAMBBackground,
@@ -224,7 +219,7 @@ def test_likelihood_changes_with_parameters(data_setup, settings_setup):
 
 
 def test_likelihood_value(data_setup, settings_setup):
-    likelihood = EuclidLikelihood_GCspectro_Pls_BAO(
+    likelihood = EuclidLikelihood_GCspectro_xils_BAO(
         data=data_setup,
         settings=settings_setup,
         Background=CAMBBackground,
@@ -236,7 +231,7 @@ def test_likelihood_value(data_setup, settings_setup):
 
     computed_loglike = likelihood.loglike(parameters)
 
-    expected_loglike = -8465.862889
+    expected_loglike = -1.81844
     assert computed_loglike == pytest.approx(expected_loglike, rel=1e-5), (
         f"Expected log-likelihood to be approximately {expected_loglike}, "
         f"but got {computed_loglike}"
@@ -244,7 +239,7 @@ def test_likelihood_value(data_setup, settings_setup):
 
 
 def test_likelihood_handles_bad_parameters(data_setup, settings_setup):
-    like = EuclidLikelihood_GCspectro_Pls_BAO(
+    like = EuclidLikelihood_GCspectro_xils_BAO(
         data=data_setup,
         settings=settings_setup,
         Background=CAMBBackground,
@@ -257,7 +252,7 @@ def test_likelihood_handles_bad_parameters(data_setup, settings_setup):
 
 
 def test_likelihood_value_with_AM(data_setup, settings_setup, AM_priors_setup):
-    likelihood = EuclidLikelihood_GCspectro_Pls_BAO(
+    likelihood = EuclidLikelihood_GCspectro_xils_BAO(
         data=data_setup,
         settings=settings_setup,
         Background=CAMBBackground,
@@ -270,7 +265,7 @@ def test_likelihood_value_with_AM(data_setup, settings_setup, AM_priors_setup):
 
     computed_loglike = likelihood.loglike_AM(parameters)
 
-    expected_loglike = -115.505736
+    expected_loglike = 34.79978
     assert computed_loglike == pytest.approx(expected_loglike, rel=1e-5), (
         f"Expected log-likelihood to be approximately {expected_loglike}, "
         f"but got {computed_loglike}"
@@ -278,7 +273,7 @@ def test_likelihood_value_with_AM(data_setup, settings_setup, AM_priors_setup):
 
 
 def test_hartlap_factor(data_setup, settings_setup):
-    like_no_hartlap = EuclidLikelihood_GCspectro_Pls_BAO(
+    like_no_hartlap = EuclidLikelihood_GCspectro_xils_BAO(
         data=data_setup,
         settings=settings_setup,
         Background=CAMBBackground,
@@ -287,7 +282,7 @@ def test_hartlap_factor(data_setup, settings_setup):
     num_data_points = like_no_hartlap.masked_covariance_matrix.shape[0]
     num_mocks = num_data_points + 200
 
-    like_hartlap = EuclidLikelihood_GCspectro_Pls_BAO(
+    like_hartlap = EuclidLikelihood_GCspectro_xils_BAO(
         data=data_setup,
         settings=settings_setup,
         Background=CAMBBackground,
@@ -303,7 +298,7 @@ def test_hartlap_factor(data_setup, settings_setup):
 
 
 def test_hartlap_factor_with_few_realisations(data_setup, settings_setup):
-    num_data_points = EuclidLikelihood_GCspectro_Pls_BAO(
+    num_data_points = EuclidLikelihood_GCspectro_xils_BAO(
         data=data_setup,
         settings=settings_setup,
         Background=CAMBBackground,
@@ -311,7 +306,7 @@ def test_hartlap_factor_with_few_realisations(data_setup, settings_setup):
     ).masked_covariance_matrix.shape[0]
 
     with pytest.raises(ValueError):
-        EuclidLikelihood_GCspectro_Pls_BAO(
+        EuclidLikelihood_GCspectro_xils_BAO(
             data=data_setup,
             settings=settings_setup,
             Background=CAMBBackground,
@@ -324,7 +319,7 @@ def test_TCM_params_recovers_standard_value_loglike(data_setup, settings_setup):
     """Sampling b1 in TCM form (b1_TCM = b1 * Aap**n * sigma12**m *
     fcorr**q) should give the exact same loglike as sampling the equivalent
     standard b1 directly, once the likelihood converts it back internally."""
-    likelihood_standard = EuclidLikelihood_GCspectro_Pls_BAO(
+    likelihood_standard = EuclidLikelihood_GCspectro_xils_BAO(
         data=data_setup,
         settings=settings_setup,
         Background=CAMBBackground,
@@ -365,7 +360,7 @@ def test_TCM_params_recovers_standard_value_loglike(data_setup, settings_setup):
         b1_TCM[i] = parameters["b1"][i] * Aap**n * sigma12**m * fcorr**q
     TCM_pars["b1"] = b1_TCM
 
-    likelihood_TCM = EuclidLikelihood_GCspectro_Pls_BAO(
+    likelihood_TCM = EuclidLikelihood_GCspectro_xils_BAO(
         data=data_setup,
         settings=settings_setup,
         Background=CAMBBackground,
@@ -380,7 +375,7 @@ def test_TCM_params_recovers_standard_value_loglike(data_setup, settings_setup):
 
 def test_TCM_params_requires_perturbations_for_comet(data_setup, settings_setup):
     with pytest.raises(ValueError):
-        likelihood = EuclidLikelihood_GCspectro_Pls_BAO(
+        likelihood = EuclidLikelihood_GCspectro_xils_BAO(
             data=data_setup,
             settings=settings_setup,
             Background=CAMBBackground,
@@ -394,7 +389,7 @@ def test_TCM_params_rejects_fcorr(data_setup, settings_setup):
     """fcorr enters the TCM factor of the other parameters, so it cannot be
     TCM-reparametrised itself."""
     with pytest.raises(ValueError):
-        EuclidLikelihood_GCspectro_Pls_BAO(
+        EuclidLikelihood_GCspectro_xils_BAO(
             data=data_setup,
             settings=settings_setup,
             Background=CAMBBackground,
@@ -428,7 +423,7 @@ def test_TCM_params_recovers_standard_value_loglike_AM(data_setup, settings_setu
         "1.4": {"bGam3": [0.8, 5.0]},
         "1.65": {"bGam3": [1.1, 5.0]},
     }
-    likelihood_standard = EuclidLikelihood_GCspectro_Pls_BAO(
+    likelihood_standard = EuclidLikelihood_GCspectro_xils_BAO(
         data=data_setup,
         settings=settings_setup,
         Background=CAMBBackground,
@@ -477,7 +472,7 @@ def test_TCM_params_recovers_standard_value_loglike_AM(data_setup, settings_setu
         AM_priors_TCM[z_label] = {"bGam3": [loc_TCM, scale_TCM]}
         alphas.append(scale_TCM / scale_std)
 
-    likelihood_TCM = EuclidLikelihood_GCspectro_Pls_BAO(
+    likelihood_TCM = EuclidLikelihood_GCspectro_xils_BAO(
         data=data_setup,
         settings=settings_setup,
         Background=CAMBBackground,
@@ -495,7 +490,7 @@ def test_TCM_params_recovers_standard_value_loglike_AM(data_setup, settings_setu
 
 
 def test_likelihood_alpha_iso_AP(data_setup, settings_setup):
-    like = EuclidLikelihood_GCspectro_Pls_BAO(
+    like = EuclidLikelihood_GCspectro_xils_BAO(
         data=alpha_iso_AP_data(data_setup),
         settings=settings_setup,
         Background=CAMBBackground,
