@@ -119,24 +119,24 @@ def settings_setup(data_setup):
         "GCspectro": {
             "scale_cuts": {
                 labels_FS[0]: {
-                    "ell0": [0.0, 0.20 * fid_h],
-                    "ell2": [0.0, 0.15 * fid_h],
-                    "ell4": [0.0, 0.15 * fid_h],
+                    "ell0": [20.0 / fid_h, 200.0 / fid_h],
+                    "ell2": [20.0 / fid_h, 200.0 / fid_h],
+                    "ell4": [20.0 / fid_h, 200.0 / fid_h],
                 },
                 labels_FS[1]: {
-                    "ell0": [0.0, 0.25 * fid_h],
-                    "ell2": [0.0, 0.20 * fid_h],
-                    "ell4": [0.0, 0.20 * fid_h],
+                    "ell0": [20.0 / fid_h, 200.0 / fid_h],
+                    "ell2": [20.0 / fid_h, 200.0 / fid_h],
+                    "ell4": [20.0 / fid_h, 200.0 / fid_h],
                 },
                 labels_FS[2]: {
-                    "ell0": [0.0, 0.25 * fid_h],
-                    "ell2": [0.0, 0.20 * fid_h],
-                    "ell4": [0.0, 0.20 * fid_h],
+                    "ell0": [20.0 / fid_h, 200.0 / fid_h],
+                    "ell2": [20.0 / fid_h, 200.0 / fid_h],
+                    "ell4": [20.0 / fid_h, 200.0 / fid_h],
                 },
                 labels_FS[3]: {
-                    "ell0": [0.0, 0.30 * fid_h],
-                    "ell2": [0.0, 0.25 * fid_h],
-                    "ell4": [0.0, 0.25 * fid_h],
+                    "ell0": [20.0 / fid_h, 200.0 / fid_h],
+                    "ell2": [20.0 / fid_h, 200.0 / fid_h],
+                    "ell4": [20.0 / fid_h, 200.0 / fid_h],
                 },
             }
         }
@@ -231,7 +231,7 @@ def test_likelihood_value(data_setup, settings_setup):
 
     computed_loglike = likelihood.loglike(parameters)
 
-    expected_loglike = -1.81844
+    expected_loglike = -358.34440
     assert computed_loglike == pytest.approx(expected_loglike, rel=1e-5), (
         f"Expected log-likelihood to be approximately {expected_loglike}, "
         f"but got {computed_loglike}"
@@ -265,7 +265,7 @@ def test_likelihood_value_with_AM(data_setup, settings_setup, AM_priors_setup):
 
     computed_loglike = likelihood.loglike_AM(parameters)
 
-    expected_loglike = 34.79978
+    expected_loglike = -166.51239
     assert computed_loglike == pytest.approx(expected_loglike, rel=1e-5), (
         f"Expected log-likelihood to be approximately {expected_loglike}, "
         f"but got {computed_loglike}"
