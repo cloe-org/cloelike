@@ -473,13 +473,15 @@ class EuclidLikelihood_GCspectro_Pls:
         mg_kwargs = {} if mg_settings is None else {"mg_settings": mg_settings}
 
         if self.TCM_params:
-            if self.NLcode == "PBJ":
+            if cosmo_input is not background:
+                # PBJ, and PyBird in LCDM: reuse the perturbations computed above
                 TCM_perturbations = cosmo_input
             else:
                 if self.Perturbations is None:
                     raise ValueError(
                         "TCM_params requires Perturbations to compute sigma12, "
-                        "even for COMET (which otherwise doesn't need one)."
+                        "even for COMET and PyBird beyond LCDM (which otherwise "
+                        "don't need one)."
                     )
                 TCM_perturbations = self.Perturbations(
                     background, np.float64(self.redshifts)
