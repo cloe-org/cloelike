@@ -3,8 +3,9 @@ import pytest
 import requests
 
 # --- cloe-org imports ---
-from cloelib.cosmology.camb_cosmology import CAMBBackground
+from cloelib.cosmology.camb_cosmology import CAMBBackground, CAMBLinearPerturbations
 from cloelib.observables.spectro.CometEFT_spectro import CometEFT_SpectroPower
+from cloelib.summary_statistics.APDistortion import APDistortion
 from cloelike.EuclidLikelihood_GCspectro_xils import EuclidLikelihood_GCspectro_xils
 
 
@@ -46,12 +47,9 @@ default_pars = {
     "NP0": np.array([0.0, 0.0, 0.0, 0.0]),
     "NP20": np.array([0.0, 0.0, 0.0, 0.0]),
     "NP22": np.array([0.0, 0.0, 0.0, 0.0]),
-    "fout": np.array([0.0, 0.0, 0.0, 0.0]),
+    "fcorr": np.array([1.0, 1.0, 1.0, 1.0]),
     "sigmaz": np.array([0.0, 0.0, 0.0, 0.0]),
 }
-
-# --- Default number densities ---
-nbar = np.array([2.042611e-03, 1.02876011e-03, 0.58531983e-03, 0.313402e-03])
 
 # --- Zenodo path and filenames ---
 path = "https://zenodo.org/records/21026624/files/"
@@ -64,7 +62,6 @@ files = [
 @pytest.fixture(scope="module")
 def data_setup(tmp_path_factory):
     tmpdir = tmp_path_factory.mktemp("data")
-    print(tmpdir)
 
     def download_file(url, dest_path):
         r = requests.get(url)
@@ -72,11 +69,9 @@ def data_setup(tmp_path_factory):
         with open(dest_path, "wb") as f:
             f.write(r.content)
 
-    data = {"GCspectro": {}, "fiducial_cosmology": {}}
+    data = {"GCspectro": {}}
 
-    for ii, z in enumerate(labels):
-        data["GCspectro"][z] = {}
-
+    for z in labels:
         for file in files:
             download_file(
                 path + file.format(str(z).strip("0")),
@@ -90,69 +85,39 @@ def data_setup(tmp_path_factory):
             tmpdir / files[1].format(str(z).strip("0"))
         )[("SPE", "SPE", 0, 0)]
 
-        if ii == 0:
-            data["fiducial_cosmology"]["H0"] = datavec.fiducial_cosmology["H0"]
-            data["fiducial_cosmology"]["Omega_cdm0"] = (
-                datavec.fiducial_cosmology["Omega_m0"]
-                - datavec.fiducial_cosmology["Omega_b0"]
-            )
-            data["fiducial_cosmology"]["Omega_b0"] = datavec.fiducial_cosmology[
-                "Omega_b0"
-            ]
-            data["fiducial_cosmology"]["Omega_k0"] = datavec.fiducial_cosmology[
-                "Omega_k0"
-            ]
-            data["fiducial_cosmology"]["mnu"] = 0.0
-            data["fiducial_cosmology"]["N_mnu"] = 0
-            data["fiducial_cosmology"]["w0"] = datavec.fiducial_cosmology["w0"]
-            data["fiducial_cosmology"]["wa"] = 0.0
-            data["fiducial_cosmology"]["ns"] = datavec.fiducial_cosmology["ns"]
-            data["fiducial_cosmology"]["As"] = 2.1e-9
-            data["fiducial_cosmology"]["gamma_MG"] = 0.545
-
-            fid_h = data["fiducial_cosmology"]["H0"] / 100.0
-            s_fac = 1.0 / fid_h
-            tpcf_fac = 1.0
-            cov_fac = 1.0
-
-        data["GCspectro"][z]["nbar"] = nbar[ii] * fid_h**3
-
-        data["GCspectro"][z]["s"] = datavec.s * s_fac
-        data["GCspectro"][z]["xis0"] = datavec.multipoles[0] * tpcf_fac
-        data["GCspectro"][z]["xis2"] = datavec.multipoles[2] * tpcf_fac
-        data["GCspectro"][z]["xis4"] = datavec.multipoles[4] * tpcf_fac
-
-        full_matrix = np.block(
-            [[covariance.covariance[f"{i}-{j}"] for j in [0, 2, 4]] for i in [0, 2, 4]]
-        )
-        data["GCspectro"][z]["cov"] = full_matrix * cov_fac
+        data["GCspectro"][z] = {
+            "datavec": datavec,
+            "covariance": covariance,
+        }
 
     return data
 
 
 @pytest.fixture(scope="module")
 def settings_setup(data_setup):
-    fid_h = data_setup["fiducial_cosmology"]["H0"] / 100.0
+    fid_h = (
+        data_setup["GCspectro"][labels[0]]["datavec"].fiducial_cosmology["H0"] / 100.0
+    )
 
     settings = {
-        "scale_cuts": {
-            "GCspectro": {
-                "bin1": {
+        "GCspectro": {
+            "scale_cuts": {
+                labels[0]: {
                     "ell0": [20.0 / fid_h, 200.0 / fid_h],
                     "ell2": [20.0 / fid_h, 200.0 / fid_h],
                     "ell4": [20.0 / fid_h, 200.0 / fid_h],
                 },
-                "bin2": {
+                labels[1]: {
                     "ell0": [20.0 / fid_h, 200.0 / fid_h],
                     "ell2": [20.0 / fid_h, 200.0 / fid_h],
                     "ell4": [20.0 / fid_h, 200.0 / fid_h],
                 },
-                "bin3": {
+                labels[2]: {
                     "ell0": [20.0 / fid_h, 200.0 / fid_h],
                     "ell2": [20.0 / fid_h, 200.0 / fid_h],
                     "ell4": [20.0 / fid_h, 200.0 / fid_h],
                 },
-                "bin4": {
+                labels[3]: {
                     "ell0": [20.0 / fid_h, 200.0 / fid_h],
                     "ell2": [20.0 / fid_h, 200.0 / fid_h],
                     "ell4": [20.0 / fid_h, 200.0 / fid_h],
@@ -303,3 +268,176 @@ def test_hartlap_factor_with_few_realisations(data_setup, settings_setup):
             SpectroPower=CometEFT_SpectroPower,
             num_mocks=num_data_points,
         )
+
+
+def test_TCM_params_recovers_standard_value_loglike(data_setup, settings_setup):
+    """Sampling b1 in TCM form (b1_TCM = b1 * Aap**n * sigma12**m *
+    fcorr**q) should give the exact same loglike as sampling the equivalent
+    standard b1 directly, once the likelihood converts it back internally."""
+    likelihood_standard = EuclidLikelihood_GCspectro_xils(
+        data=data_setup,
+        settings=settings_setup,
+        Background=CAMBBackground,
+        SpectroPower=CometEFT_SpectroPower,
+    )
+    parameters = default_pars.copy()
+    parameters["fcorr"] = np.full(4, 0.8)
+    loglike_standard = likelihood_standard.loglike(parameters)
+
+    n, m, q = 1, 2, 1
+    background = CAMBBackground(
+        H0=parameters["H0"],
+        Omega_cdm0=parameters["Omega_cdm0"],
+        Omega_b0=parameters["Omega_b0"],
+        Omega_k0=parameters["Omega_k0"],
+        w0=parameters["w0"],
+        wa=parameters["wa"],
+        ns=parameters["ns"],
+        As=parameters["As"],
+        gamma_MG=parameters["gamma_MG"],
+        mnu=parameters["mnu"],
+        N_mnu=parameters["N_mnu"],
+    )
+    ap_distortion = APDistortion(background, likelihood_standard.background_fiducial)
+    perturbations = CAMBLinearPerturbations(
+        background, np.float64(likelihood_standard.redshifts)
+    )
+    sigma12_by_z = dict(zip(perturbations.z, perturbations.sigma12()))
+
+    TCM_pars = dict(parameters)
+    b1_TCM = np.array(parameters["b1"], dtype=float).copy()
+    for i, z in enumerate(likelihood_standard.redshifts):
+        Aap = 1.0 / (
+            ap_distortion.q_AP_tr(float(z)) ** 2 * ap_distortion.q_AP_lo(float(z))
+        )
+        sigma12 = sigma12_by_z[float(z)]
+        fcorr = parameters["fcorr"][i]
+        b1_TCM[i] = parameters["b1"][i] * Aap**n * sigma12**m * fcorr**q
+    TCM_pars["b1"] = b1_TCM
+
+    likelihood_TCM = EuclidLikelihood_GCspectro_xils(
+        data=data_setup,
+        settings=settings_setup,
+        Background=CAMBBackground,
+        SpectroPower=CometEFT_SpectroPower,
+        Perturbations=CAMBLinearPerturbations,
+        TCM_params={"b1": (n, m, q)},
+    )
+    loglike_TCM = likelihood_TCM.loglike(TCM_pars)
+
+    assert loglike_TCM == pytest.approx(loglike_standard, rel=1e-6)
+
+
+def test_TCM_params_rejects_fcorr(data_setup, settings_setup):
+    """fcorr enters the TCM factor of the other parameters, so it cannot be
+    TCM-reparametrised itself."""
+    with pytest.raises(ValueError):
+        EuclidLikelihood_GCspectro_xils(
+            data=data_setup,
+            settings=settings_setup,
+            Background=CAMBBackground,
+            SpectroPower=CometEFT_SpectroPower,
+            Perturbations=CAMBLinearPerturbations,
+            TCM_params={"fcorr": (0, 0, 1)},
+        )
+
+
+def test_TCM_params_requires_perturbations_for_comet(data_setup, settings_setup):
+    with pytest.raises(ValueError):
+        likelihood = EuclidLikelihood_GCspectro_xils(
+            data=data_setup,
+            settings=settings_setup,
+            Background=CAMBBackground,
+            SpectroPower=CometEFT_SpectroPower,
+            TCM_params={"b1": (1, 2)},
+        )
+        likelihood.loglike(default_pars)
+
+
+def test_TCM_params_recovers_standard_value_loglike_AM(data_setup, settings_setup):
+    """Marginalising bGam3 (dist: AM) while it's also TCM-reparametrised
+    should give the same loglike_AM as marginalising the equivalent standard
+    bGam3 prior directly, up to a known additive offset -- exercises the
+    extra coefficient rescaling in `_coeff_AM`/`AM_par_to_diag`, not just the
+    plain parameter conversion already covered by the non-AM TCM test
+    above. fcorr != 1, so that the fcorr**q factor is actually tested.
+    The offset: `loglike_AM`'s analytic marginalisation omits the
+    `log det(Sigma_prior)` term (`sum(log(AM_sigmas**2))`) from its Gaussian
+    integral normalisation -- harmless for ordinary use, where `AM_sigmas`
+    is fixed for the whole run and the term is just a constant that cancels
+    in any relative comparison. But `AM_sigmas` here is expressed in
+    different units between the two likelihoods (TCM vs standard), so
+    the omitted constant differs by `sum(log(alpha_i))`, where
+    `alpha_i = sigma_TCM_i / sigma_std_i` per bin -- and that's the exact,
+    analytically-known gap this test expects between the two loglikes.
+    """
+    AM_priors_standard = {
+        "1.": {"bGam3": [0.3, 5.0]},
+        "1.2": {"bGam3": [0.6, 5.0]},
+        "1.4": {"bGam3": [0.8, 5.0]},
+        "1.65": {"bGam3": [1.1, 5.0]},
+    }
+    likelihood_standard = EuclidLikelihood_GCspectro_xils(
+        data=data_setup,
+        settings=settings_setup,
+        Background=CAMBBackground,
+        SpectroPower=CometEFT_SpectroPower,
+        AM_priors=AM_priors_standard,
+    )
+    parameters = default_pars.copy()
+    parameters["H0"] += 3
+    parameters["fcorr"] = np.full(4, 0.8)
+    loglike_standard = likelihood_standard.loglike_AM(parameters)
+
+    n, m, q = 1, 2, 2
+    background = CAMBBackground(
+        H0=parameters["H0"],
+        Omega_cdm0=parameters["Omega_cdm0"],
+        Omega_b0=parameters["Omega_b0"],
+        Omega_k0=parameters["Omega_k0"],
+        w0=parameters["w0"],
+        wa=parameters["wa"],
+        ns=parameters["ns"],
+        As=parameters["As"],
+        gamma_MG=parameters["gamma_MG"],
+        mnu=parameters["mnu"],
+        N_mnu=parameters["N_mnu"],
+    )
+    ap_distortion = APDistortion(background, likelihood_standard.background_fiducial)
+    perturbations = CAMBLinearPerturbations(
+        background, np.float64(likelihood_standard.redshifts)
+    )
+    sigma12_by_z = dict(zip(perturbations.z, perturbations.sigma12()))
+
+    def to_TCM(loc, scale, z):
+        Aap = 1.0 / (
+            ap_distortion.q_AP_tr(float(z)) ** 2 * ap_distortion.q_AP_lo(float(z))
+        )
+        sigma12 = sigma12_by_z[float(z)]
+        fcorr = parameters["fcorr"][likelihood_standard.redshifts.index(z)]
+        factor = Aap**n * sigma12**m * fcorr**q
+        return loc * factor, scale * factor
+
+    AM_priors_TCM = {}
+    alphas = []
+    for z_label, entry in AM_priors_standard.items():
+        loc_std, scale_std = entry["bGam3"]
+        loc_TCM, scale_TCM = to_TCM(loc_std, scale_std, z_label)
+        AM_priors_TCM[z_label] = {"bGam3": [loc_TCM, scale_TCM]}
+        alphas.append(scale_TCM / scale_std)
+
+    likelihood_TCM = EuclidLikelihood_GCspectro_xils(
+        data=data_setup,
+        settings=settings_setup,
+        Background=CAMBBackground,
+        SpectroPower=CometEFT_SpectroPower,
+        Perturbations=CAMBLinearPerturbations,
+        AM_priors=AM_priors_TCM,
+        TCM_params={"bGam3": (n, m, q)},
+    )
+    loglike_TCM = likelihood_TCM.loglike_AM(parameters)
+
+    log_det_sigma_prior_offset = np.sum(np.log(alphas))
+    assert loglike_TCM == pytest.approx(
+        loglike_standard + log_det_sigma_prior_offset, rel=1e-6
+    )

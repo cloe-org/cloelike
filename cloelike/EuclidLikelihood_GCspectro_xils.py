@@ -5,9 +5,19 @@ from scipy.linalg import block_diag
 from typing import Optional
 
 from cloelib.summary_statistics.legendre_multipoles import LegendreMultipoles
+from cloelib.summary_statistics.APDistortion import APDistortion
+
+from cloelike.bias_relations import apply_bias_relations, check_bias_relations
 
 
 class EuclidLikelihood_GCspectro_xils:
+    # Background requires As and gamma_MG to be instantiated, but
+    # background_fiducial is only ever used for H(z)/D_A(z) (see
+    # LegendreMultipoles), which do not depend on either -- these are
+    # placeholders, not fiducial choices.
+    _BACKGROUND_As = 2.1e-9
+    _BACKGROUND_GAMMA_MG = 0.545
+
     def __init__(
         self,
         data: dict,
@@ -17,14 +27,29 @@ class EuclidLikelihood_GCspectro_xils:
         Perturbations: Optional[type] = None,
         AM_priors: Optional[dict] = None,
         num_mocks: Optional[int] = None,
+        TCM_params: Optional[dict] = None,
+        bias_relations: Optional[list] = None,
     ):
         r"""Class constructor
         Parameters
         ----------
         data: dict
-            Data dictionary
+            Data dictionary, whose structure is as follows. The first layer
+            contains a single key, ``"GCspectro"``, for future homogenisation
+            with photometric probes. In the second layer
+            ``data["GCspectro"][z]`` is expected to hold the raw euclidlib
+            objects for that redshift bin, under the keys ``"datavec"``
+            (``TwoPointCorrelationMultipoles``) and ``"covariance"``
+            (``TwoPointCorrelationMultipolesCovariance``) -- both required.
         settings: dict
-            Settings dictionary
+            Settings dictionary, whose structure is as follows. The first layer
+            contains a single key, "GCspectro", for future homogenisation with
+            photometric probes. The second layer also contains a single keyword,
+            ``"scale_cuts"``. In the third layer
+            ``settings["GCspectro"]["scale_cuts"][z]`` is expected to be a
+            dictionary containing pairs ``"ell<i>: [a,b]"``, where ``"i"`` runs
+            over 0,2,4 and ``"a,b"`` represent the range of scales included in
+            the fit.
         Background: type
             Protocol-consistent Background class
         SpectroPower: type
@@ -34,37 +59,45 @@ class EuclidLikelihood_GCspectro_xils:
             cases that require linear P(k) input, such as PBJ)
         AM_priors: dict
             Mean and standard deviation of gaussian priors for analytical
-            marginalisation
+            marginalisation. The first layer must have the same keys as
+            ``data["GCspectro"]``; the second layer has keys corresponding to
+            the model parameters and values of the form ``[mean, std]``
         num_mocks: int
             Number of mock realisations used to estimate the covariance
             matrix, if it is a numerical (sample) covariance -- triggers the
             Hartlap (2007) debiasing correction on the inverse covariance
             matrix. ``None`` (default) means the covariance is analytic/
             theoretical, so no correction is applied.
+        TCM_params: dict
+            Nuisance parameters (bias/RSD/noise) sampled in the TCM
+            reparametrisation, i.e.
+            ``TCM = standard * Aap**n * sigma12**m * fcorr**q`` instead of the
+            standard value the theory code expects directly. Keys are
+            parameter names (must be in ``RSD_parameter_names`` or
+            ``noise_syst_parameter_names``, except ``fcorr``), values are
+            ``(n, m)`` or ``(n, m, q)`` exponents (``q = 0`` if omitted).
+            ``None`` (default) means no parameter uses this reparametrisation.
+        bias_relations: list
+            Relations fixing a bias parameter as a function of the others.
         """
-        self.data = data
-        self.settings = settings
+        data = data["GCspectro"]
+        self.settings = settings["GCspectro"]
+        self.scale_cuts = self.settings["scale_cuts"]
+        self.redshifts = list(data.keys())
+
         self.NLcode = SpectroPower.NLcode
         if self.NLcode == "COMET":
             self.RSDmodel = SpectroPower.RSDmodel
 
-        # Assuming that GCspectro data will be arranged with hierarchy
-        # redshift -> multipole -> scales
         self.ells = [0, 2, 4]
-        self.redshifts = list(data["GCspectro"].keys())
-        self.nbar = [data["GCspectro"][z]["nbar"] for z in self.redshifts]
-
-        self.scale_cuts = settings["scale_cuts"]
 
         self.Background = Background
         self.Perturbations = Perturbations
         self.SpectroPower = SpectroPower
         self.num_mocks = num_mocks
+        self.TCM_params = TCM_params
 
-        params_fid = data["fiducial_cosmology"]
-        self.background_fiducial = Background(**params_fid)
-
-        self._prepare()
+        self._prepare(data)
 
         if self.NLcode == "COMET":
             self.RSD_parameter_names = [
@@ -94,7 +127,11 @@ class EuclidLikelihood_GCspectro_xils:
         else:
             raise ValueError(f"Unsupported NL code: {self.NLcode}")
 
-        self.noise_syst_parameter_names = ["NP0", "NP20", "NP22", "fout", "sigmaz"]
+        self.noise_syst_parameter_names = ["NP0", "NP20", "NP22", "fcorr", "sigmaz"]
+
+        if self.TCM_params:
+            if "fcorr" in self.TCM_params:
+                raise ValueError("fcorr cannot be reparametrised.")
 
         self.AM_priors = AM_priors
         if self.AM_priors:
@@ -143,31 +180,120 @@ class EuclidLikelihood_GCspectro_xils:
                 )
             self.AM_means = np.array(AM_means)
             self.AM_sigmas = np.array(AM_sigmas)
+        AM_parameter_names = {
+            p for z in (self.AM_priors or {}) for p in self.AM_priors[z]
+        }
+        self.bias_relations = check_bias_relations(
+            bias_relations,
+            self.RSD_parameter_names,
+            AM_parameter_names,
+            self.TCM_params,
+        )
 
-    def _prepare(self):
-        r"""Arrange data vectors and covariance matrices in format required
-        for :math:`\chi^2` calculation
+    def _prepare(self, data: dict):
+        r"""Builds the fiducial cosmology, ingests the raw euclidlib data for
+        each redshift bin, and arranges data vectors and covariance matrices
+        in the format required for :math:`\chi^2` calculation
+
+        Parameters
+        ----------
+        data: dict
+            ``data[z]``, for each redshift bin ``z``, holds the raw
+            euclidlib objects as documented in the class constructor.
         """
-        self._flatten_data_vector()
-        self._flatten_covariance_matrix()
-        self._create_masking_vector()
+        params_fid = self._build_fiducial_cosmology_dictionary(
+            data[self.redshifts[0]]["datavec"].fiducial_cosmology
+        )
+        self.background_fiducial = self.Background(**params_fid)
+        fid_h = params_fid["H0"] / 100.0
+
+        self.data = {z: self._build_observable(data[z], fid_h) for z in self.redshifts}
+        self.nbar = [self.data[z]["nbar"] for z in self.redshifts]
+
+        self._build_data_vector()
+        self._build_covariance_matrix()
+        self._build_masking_vector()
         self._mask_data_vector()
         self._mask_covariance_matrix()
         self._invert_covariance_matrix()
 
-    def _flatten_data_vector(self):
-        r"""Arranges the GCspectro data into a flattened data vector"""
-        self.data_vector = np.concatenate(
-            [
-                self.data["GCspectro"][z][f"xis{ell}"]
-                for z in self.redshifts
-                for ell in self.ells
-            ]
+    def _build_fiducial_cosmology_dictionary(self, fiducial_cosmology: dict) -> dict:
+        r"""Builds the fiducial cosmology dictionary expected by ``Background``
+        from the euclidlib fiducial cosmology of one redshift bin.
+
+        Parameters
+        ----------
+        fiducial_cosmology: dict
+            Fiducial cosmology as read by euclidlib from a FITS header
+
+        Returns
+        -------
+        params_fid: dict
+            Fiducial cosmology dictionary, ready to be passed to ``Background``
+        """
+        Omega_cdm0 = (
+            fiducial_cosmology["Omega_m0"] - fiducial_cosmology["Omega_b0"]
+            if "Omega_m0" in fiducial_cosmology
+            else fiducial_cosmology["Omega_cdm0"]
+        )
+        return {
+            "H0": fiducial_cosmology["H0"],
+            "Omega_cdm0": Omega_cdm0,
+            "Omega_b0": fiducial_cosmology["Omega_b0"],
+            "Omega_k0": fiducial_cosmology.get("Omega_k0", 0.0),
+            "mnu": fiducial_cosmology.get("mnu", 0.0),
+            "N_mnu": fiducial_cosmology.get("N_mnu", 0),
+            "w0": fiducial_cosmology.get("w0", -1.0),
+            "wa": fiducial_cosmology.get("wa", 0.0),
+            "ns": fiducial_cosmology["ns"],
+            "As": self._BACKGROUND_As,
+            "gamma_MG": self._BACKGROUND_GAMMA_MG,
+        }
+
+    def _build_observable(self, data_z: dict, fid_h: float) -> dict:
+        r"""Rescales units (Mpc/h to Mpc) and assembles the 2-point correlation
+        function multipoles and covariance for one redshift bin, from raw
+        euclidlib objects.
+
+        Parameters
+        ----------
+        data_z: dict
+            Raw euclidlib objects for one redshift bin: ``"datavec"``
+            and ``"covariance"`` are required.
+        fid_h: float
+            Fiducial value of :math:`H_0/100`, used for unit rescaling.
+
+        Returns
+        -------
+        entry: dict
+            Data dictionary for this redshift bin, in the internal format
+            used by the rest of the class.
+        """
+        dv, cv = data_z["datavec"], data_z["covariance"]
+        s_fac, xi_fac, cov_fac = 1.0 / fid_h, 1.0, 1.0
+
+        # The variable nbar is set to 1.0 as dummy value, not affecting the
+        # 2PCF but expected in the likelihood call
+        entry = {"nbar": 1.0, "s": dv.s * s_fac}
+        entry.update({f"xis{ell}": dv.multipoles[ell] * xi_fac for ell in self.ells})
+
+        ells = [str(ell) for ell in self.ells]
+        entry["covariance"] = (
+            np.block([[cv.covariance[f"{oi}-{oj}"] for oj in ells] for oi in ells])
+            * cov_fac
         )
 
-    def _flatten_covariance_matrix(self):
+        return entry
+
+    def _build_data_vector(self):
+        r"""Arranges the GCspectro data into a flattened data vector"""
+        self.data_vector = np.concatenate(
+            [self.data[z][f"xis{ell}"] for z in self.redshifts for ell in self.ells]
+        )
+
+    def _build_covariance_matrix(self):
         r"""Arranges the GCspectro covariance into a matrix form"""
-        cov_blocks = [self.data["GCspectro"][z]["cov"] for z in self.redshifts]
+        cov_blocks = [self.data[z]["covariance"] for z in self.redshifts]
         self.flattened_covariance_matrix = np.block(
             [
                 [
@@ -193,13 +319,13 @@ class EuclidLikelihood_GCspectro_xils:
         """
         return (arr >= interval[0]) & (arr <= interval[1])
 
-    def _create_masking_vector(self):
+    def _build_masking_vector(self):
         r"""Computes the masking vector for GCspectro"""
         self.masking_vector = np.concatenate(
             [
                 self._masking(
-                    self.data["GCspectro"][z]["s"],
-                    np.array(self.scale_cuts["GCspectro"][f"bin{i + 1}"][f"ell{ell}"]),
+                    self.data[z]["s"],
+                    np.array(self.scale_cuts[z][f"ell{ell}"]),
                 )
                 for i, z in enumerate(self.redshifts)
                 for ell in self.ells
@@ -252,16 +378,27 @@ class EuclidLikelihood_GCspectro_xils:
         if self.num_mocks is not None:
             self.inverse_masked_covariance_matrix *= self.hartlap_factor()
 
-    def get_theory_vector(self, parameters: dict) -> np.ndarray:
-        r"""Generate theory vectors based on specified parameters
+    def get_theory_vector(self, parameters: dict, term_list: Optional[dict] = None):
+        r"""Generate theory vectors based on specified parameters, optionally
+        also computing the individual terms required for analytical
+        marginalisation
+
         Parameters
         ----------
         parameters: dict
             Input parameters
+        term_list: dict
+            Per-redshift list of diagram terms to isolate for analytical
+            marginalisation. If ``None``, only the standard theory vector is
+            computed.
+
         Return
         ------
         theory_vec: np.ndarray
             Stacked theory vector
+        theory_vec_AM: dict or None
+            Stacked terms for analytical marginalisation, per redshift bin,
+            or ``None`` if ``term_list`` is ``None``
         """
         background = self.Background(
             H0=parameters["H0"],
@@ -286,7 +423,65 @@ class EuclidLikelihood_GCspectro_xils:
         else:
             raise ValueError("Perturbations are required for PBJ, but not for COMET.")
 
+        if self.TCM_params:
+            if self.NLcode == "PBJ":
+                TCM_perturbations = cosmo_input
+            else:
+                if self.Perturbations is None:
+                    raise ValueError(
+                        "TCM_params requires Perturbations to compute sigma12, "
+                        "even for COMET (which otherwise doesn't need one)."
+                    )
+                TCM_perturbations = self.Perturbations(
+                    background, np.float64(self.redshifts)
+                )
+            ap_distortion = APDistortion(background, self.background_fiducial)
+            sigma12_by_z = dict(zip(TCM_perturbations.z, TCM_perturbations.sigma12()))
+            Aap_arr = np.array(
+                [
+                    1.0
+                    / (
+                        ap_distortion.q_AP_tr(float(z)) ** 2
+                        * ap_distortion.q_AP_lo(float(z))
+                    )
+                    for z in self.redshifts
+                ]
+            )
+            sigma12_arr = np.array([sigma12_by_z[float(z)] for z in self.redshifts])
+            fcorr_arr = np.asarray(parameters["fcorr"], dtype=float)
+            TCM_factor = {
+                name: Aap_arr ** exps[0]
+                * sigma12_arr ** exps[1]
+                * fcorr_arr ** (exps[2] if len(exps) > 2 else 0)
+                for name, exps in self.TCM_params.items()
+            }
+
+            # Convert every TCM-reparametrised nuisance parameter back to
+            # its standard value, for every bin at once -- downstream code
+            # (RSD_params/syst_params below, and _coeff_AM) never needs to
+            # know a TCM reparametrisation was used.
+            parameters = dict(parameters)
+            for name, factor in TCM_factor.items():
+                if name in parameters:
+                    parameters[name] = parameters[name] / factor
+        parameters = apply_bias_relations(parameters, self.bias_relations)
+
         theory_vec = []
+        theory_vec_AM = {} if term_list is not None else None
+        if term_list is not None:
+            coeff = self._coeff_AM(parameters)
+            if self.TCM_params:
+                # A parameter that's both TCM-reparametrised and
+                # analytically marginalised needs its diagram coefficient(s)
+                # rescaled too: the marginalisation integrates over the
+                # TCM value's Gaussian prior, so the linear dependence on
+                # it (the coefficient) picks up the same 1/(Aap**n *
+                # sigma12**m * fcorr**q) factor by the chain rule.
+                for name, factor in TCM_factor.items():
+                    for diagram in self.AM_par_to_diag.get(name, []):
+                        coeff[diagram] = (
+                            coeff.get(diagram, np.ones_like(factor)) / factor
+                        )
 
         for i, z in enumerate(self.redshifts):
             RSD_params = {key: parameters[key][i] for key in self.RSD_parameter_names}
@@ -302,89 +497,13 @@ class EuclidLikelihood_GCspectro_xils:
                 nbar=self.nbar[i],
             )
 
-            s = self.data["GCspectro"][z]["s"]
+            s = self.data[z]["s"]
             mps = obs.two_point_correlation_multipoles(s=s, ells=self.ells, use_AP=True)
             theory_vec.extend(np.concatenate([mps[f"ell{ell}"] for ell in self.ells]))
 
-        return np.array(theory_vec)
+            if term_list is None:
+                continue
 
-    def _mask_theory_vector(self):
-        r"""Mask theory vector"""
-        self.masked_theory_vector = self.theory_vector[self.masking_vector]
-
-    def loglike(self, parameters: dict):
-        r"""Log-likelihood of GCspectro probe
-        Parameters
-        ----------
-        parameters: dict
-            Ensemble of cosmological and nuisance parameters
-        """
-        self.theory_vector = self.get_theory_vector(parameters)
-        self._mask_theory_vector()
-        diff = self.masked_theory_vector - self.masked_data_vector
-        chi2 = np.dot(np.dot(diff, self.inverse_masked_covariance_matrix), diff)
-        return -0.5 * chi2
-
-    def get_theory_vector_AM(self, parameters: dict, term_list: dict):
-        r"""Generate theory vectors based on specified parameters for
-        analytical marginalization
-        Parameters
-        ----------
-        parameters: dict
-            Input parameters
-        Return
-        ------
-        theory_vec: np.ndarray
-            Stacked theory vector
-        theory_vec_AM: np.ndarray
-            Stacked terms for analytical marginalization
-        """
-        background = self.Background(
-            H0=parameters["H0"],
-            Omega_cdm0=parameters["Omega_cdm0"],
-            Omega_b0=parameters["Omega_b0"],
-            Omega_k0=parameters["Omega_k0"],
-            w0=parameters["w0"],
-            wa=parameters["wa"],
-            ns=parameters["ns"],
-            As=parameters["As"],
-            gamma_MG=parameters["gamma_MG"],
-            mnu=parameters["mnu"],
-            N_mnu=parameters["N_mnu"],
-            alpha_s=parameters["alpha_s"],
-        )
-
-        if self.Perturbations is not None and self.NLcode in ["PBJ"]:
-            zs = np.float64(self.redshifts)
-            cosmo_input = self.Perturbations(background, zs)
-        elif self.NLcode in ["COMET"]:
-            cosmo_input = background
-        else:
-            raise ValueError("Perturbations are required for PBJ, but not for COMET.")
-
-        theory_vec = []
-        theory_vec_AM = {}
-        coeff = self._coeff_AM(parameters)
-        for i, z in enumerate(self.redshifts):
-            RSD_parameters = {
-                key: parameters[key][i] for key in self.RSD_parameter_names
-            }
-            power = self.SpectroPower(cosmo_input, RSD_parameters, redshift=float(z))
-            nois_syst_parameters = {
-                key: parameters[key][i] for key in self.noise_syst_parameter_names
-            }
-            obs = LegendreMultipoles(
-                spectro_power=power,
-                background_fiducial=self.background_fiducial,
-                parameters=nois_syst_parameters,
-                nbar=self.nbar[i],
-            )
-            s = self.data["GCspectro"][z]["s"]
-            mps_dict = obs.two_point_correlation_multipoles(
-                s=s, ells=self.ells, use_AP=True
-            )
-            mps_list = [mps_dict[f"ell{ell}"] for ell in self.ells]
-            theory_vec = np.concatenate((theory_vec, np.concatenate(mps_list)))
             if z in self.AM_params.keys():
                 mps_AM_dict = obs.two_point_correlation_term_multipoles(
                     s=s, term_list=term_list[z], ells=self.ells, use_AP=True
@@ -397,18 +516,38 @@ class EuclidLikelihood_GCspectro_xils:
                 mps_AM_list = [mps_AM_dict[f"ell{ell}"] for ell in self.ells]
                 theory_vec_AM[z] = np.hstack(mps_AM_list)
             else:
-                Nk = sum(
-                    len(self.data["GCspectro"][z][f"xis{ell}"]) for ell in self.ells
-                )
+                Nk = sum(len(self.data[z][f"xis{ell}"]) for ell in self.ells)
                 theory_vec_AM[z] = np.zeros((0, Nk))
-        return theory_vec, theory_vec_AM
 
-    def _mask_theory_vector_AM(self):
-        r"""Mask theory vector"""
+        return np.array(theory_vec), theory_vec_AM
+
+    def _mask_theory_vector(self, mask_AM: bool = False):
+        r"""Mask theory vector, optionally also masking the terms for
+        analytical marginalisation
+
+        Parameters
+        ----------
+        mask_AM: bool
+            If ``True``, also mask ``theory_vector_AM_reduced``
+        """
         self.masked_theory_vector = self.theory_vector[self.masking_vector]
-        self.masked_theory_vector_AM_reduced = self.theory_vector_AM_reduced[
-            :, self.masking_vector
-        ]
+        if mask_AM:
+            self.masked_theory_vector_AM_reduced = self.theory_vector_AM_reduced[
+                :, self.masking_vector
+            ]
+
+    def loglike(self, parameters: dict):
+        r"""Log-likelihood of GCspectro probe
+        Parameters
+        ----------
+        parameters: dict
+            Ensemble of cosmological and nuisance parameters
+        """
+        self.theory_vector, _ = self.get_theory_vector(parameters)
+        self._mask_theory_vector()
+        diff = self.masked_theory_vector - self.masked_data_vector
+        chi2 = np.dot(np.dot(diff, self.inverse_masked_covariance_matrix), diff)
+        return -0.5 * chi2
 
     # This should be different for non-linear codes different from COMET
     def _coeff_AM(self, parameters: dict):
@@ -460,7 +599,7 @@ class EuclidLikelihood_GCspectro_xils:
         }
         # Creating theory vectors (both the part non-marginalisable
         # and the individual marginalisable terms)
-        self.theory_vector, self.theory_vector_AM = self.get_theory_vector_AM(
+        self.theory_vector, self.theory_vector_AM = self.get_theory_vector(
             parameters, term_list
         )
         # Recombining the marginalisable terms corresponding to the same
@@ -492,33 +631,43 @@ class EuclidLikelihood_GCspectro_xils:
         # Constructing the block diagonal matrix for analytical marginalisation
         self.theory_vector_AM_reduced = block_diag(*theory_vector_AM_reduced)
         # Masking it (This works since the size of the matrix is consistent)
-        self._mask_theory_vector_AM()
+        self._mask_theory_vector(mask_AM=True)
         # Calculating chi2 including analytical marginalisation
         diff = self.masked_theory_vector - self.masked_data_vector
-        F0 = np.einsum(
-            "i,ij,j->", diff, self.inverse_masked_covariance_matrix, diff
-        ) + np.sum((self.AM_means / self.AM_sigmas) ** 2)
+        # Intermediate products are computed once and reused; optimize=True
+        # makes einsum contract pairwise through BLAS
+        Cinv_diff = np.einsum(
+            "ij,j->i", self.inverse_masked_covariance_matrix, diff, optimize=True
+        )
+        T_Cinv = np.einsum(
+            "ij,jk->ik",
+            self.masked_theory_vector_AM_reduced,
+            self.inverse_masked_covariance_matrix,
+            optimize=True,
+        )
+        F0 = np.einsum("i,i->", diff, Cinv_diff, optimize=True) + np.sum(
+            (self.AM_means / self.AM_sigmas) ** 2
+        )
         F1i = (
             -np.einsum(
-                "ij,jk,k->i",
+                "ij,j->i",
                 self.masked_theory_vector_AM_reduced,
-                self.inverse_masked_covariance_matrix,
-                diff,
+                Cinv_diff,
+                optimize=True,
             )
             + self.AM_means / self.AM_sigmas**2
         )
         F2ij = np.einsum(
-            "ik,kp,jp->ij",
-            self.masked_theory_vector_AM_reduced,
-            self.inverse_masked_covariance_matrix,
-            self.masked_theory_vector_AM_reduced,
+            "ik,jk->ij", T_Cinv, self.masked_theory_vector_AM_reduced, optimize=True
         ) + np.diag(1.0 / self.AM_sigmas**2)
-        chi2 = F0 - np.einsum("i,ij,j->", F1i, np.linalg.inv(F2ij), F1i)
-        if not use_Jeffreys:
-            chi2 += np.log(np.linalg.det(F2ij))
+        F2ij_inv = np.linalg.inv(F2ij)
 
         # Access to means of marginalised params
-        self.marg_pars_means_raw = np.dot(F1i, np.linalg.inv(F2ij))
+        self.marg_pars_means_raw = np.einsum("i,ij->j", F1i, F2ij_inv, optimize=True)
+
+        chi2 = F0 - np.einsum("j,j->", self.marg_pars_means_raw, F1i, optimize=True)
+        if not use_Jeffreys:
+            chi2 += np.linalg.slogdet(F2ij)[1]
 
         # Also as a dictionary for easy interpretation
         vals = iter(self.marg_pars_means_raw)
@@ -526,4 +675,5 @@ class EuclidLikelihood_GCspectro_xils:
         self.marg_pars_means_dict = {
             z: {par: next(vals) for par in self.AM_params[z]} for z in self.redshifts
         }
+
         return -0.5 * chi2
