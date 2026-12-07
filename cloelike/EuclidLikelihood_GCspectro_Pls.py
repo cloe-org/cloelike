@@ -425,7 +425,10 @@ class EuclidLikelihood_GCspectro_Pls:
             alpha_s=parameters["alpha_s"],
         )
 
-        if self.Perturbations is not None and self.NLcode in ["PBJ", "PyBird"]:
+        if self.NLcode == "PyBird" and self.mg_model is not None:
+            # Beyond LCDM PyBird runs CLASS itself: skip the Boltzmann solver here
+            cosmo_input = background
+        elif self.Perturbations is not None and self.NLcode in ["PBJ", "PyBird"]:
             zs = np.float64(self.redshifts)
             cosmo_input = self.Perturbations(background, zs)
         elif self.NLcode in ["COMET"]:
