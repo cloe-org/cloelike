@@ -128,6 +128,8 @@ class EuclidLikelihood_GCspectro_xils:
             raise ValueError(f"Unsupported NL code: {self.NLcode}")
 
         self.noise_syst_parameter_names = ["NP0", "NP20", "NP22", "fcorr", "sigmaz"]
+        # Damping from noise interlopers (optional)
+        self.optional_syst_parameter_names = ["fnoise", "sigmaz_noise"]
 
         if self.TCM_params:
             if "fcorr" in self.TCM_params:
@@ -488,6 +490,13 @@ class EuclidLikelihood_GCspectro_xils:
             syst_params = {
                 key: parameters[key][i] for key in self.noise_syst_parameter_names
             }
+            syst_params.update(
+                {
+                    key: parameters[key][i]
+                    for key in self.optional_syst_parameter_names
+                    if key in parameters
+                }
+            )
 
             power = self.SpectroPower(cosmo_input, RSD_params, redshift=float(z))
             obs = LegendreMultipoles(
