@@ -102,7 +102,7 @@ def _check_ell_nonlimber_max(value):
             "ell_nonlimber_max needs a cloelib whose AngularTwoPoint accepts "
             "ell_nonlimber_max (cloelib PR #395, v0.11)."
         )
-    from cloelib.auxiliary.t_tildes import NonLimberGrid
+    from cloelib.utils.t_tildes import NonLimberGrid
 
     # Only the grid of the standard T-tilde dataset is read: nothing is downloaded.
     nodes = np.asarray(NonLimberGrid.blast_128_64_161().ells)
