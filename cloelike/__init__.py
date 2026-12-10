@@ -1,4 +1,5 @@
 # cloelike/__init__.py
+from ._version import __version__
 
 __all__ = [
     "EuclidLikelihood_WL",
@@ -12,6 +13,7 @@ __all__ = [
     "EuclidLikelihood_GCspectro_BAO",
     "EuclidLikelihood_GCspectro_Pls_BAO",
     "EuclidLikelihood_GCspectro_xils_BAO",
+    "__version__",
 ]
 
 from .EuclidLikelihood_photo_Cls import (
