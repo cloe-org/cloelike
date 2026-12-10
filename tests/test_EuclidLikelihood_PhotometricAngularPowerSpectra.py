@@ -1,8 +1,12 @@
+from collections import defaultdict
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 import requests
 import euclidlib as el
 
+import cloelike.EuclidLikelihood_photo_2pcf as photo_2pcf
 from cloelib.cosmology.camb_cosmology import CAMBBackground
 from cloelib.auxiliary.bnt import BNTMatrixCalculator
 from cloelib.cosmology.HMcode2020Emu_cosmology import (
@@ -811,3 +815,43 @@ def test_ell_nonlimber_max_supported_models(
         like.ell_nonlimber_max["GCph" if cls is not EuclidLikelihood_WL else "WL"]
         == 100.0
     )
+
+
+@pytest.mark.parametrize("ell_taper_start", [None, 30000])
+def test_ell_taper_start_reaches_cloelib(monkeypatch, ell_taper_start):
+    """The 2PCF likelihood passes `ell_taper_start` to the Wigner transform."""
+    received = []
+
+    class WignerRecorder:
+        def __init__(self, angular_two_point, ells, ks, ell_taper_start=None):
+            received.append(ell_taper_start)
+
+        def get_xi(self, theta):
+            return defaultdict(lambda: np.zeros((2, 2, theta.size)))
+
+    monkeypatch.setattr(photo_2pcf, "AngularCorrelationFunctionWigner", WignerRecorder)
+    nz = np.ones((1, 4))
+    data = {
+        "2pcf": {},
+        "theta": np.array([10.0, 100.0]),
+        "z_arr": np.linspace(0.1, 1.0, 4),
+        "dndz_pos": nz,
+        "dndz_she": nz,
+    }
+    like = photo_2pcf.EuclidLikelihood_3x2pt(
+        data=data,
+        settings={"scale_cuts": {}},
+        Background=None,
+        LinPerturbations=None,
+        NonLinPerturbations=None,
+        ell_taper_start=ell_taper_start,
+    )
+    perturbations = (None, None, SimpleNamespace(k=None))
+    monkeypatch.setattr(like, "_get_perturbations", lambda parameters: perturbations)
+    monkeypatch.setattr(like, "_get_pos_tracer", lambda parameters, nlp: None)
+    monkeypatch.setattr(like, "_get_she_tracer", lambda parameters, nlp: None)
+    monkeypatch.setattr(like, "_angular_two_point", lambda *args: None)
+
+    like.get_theory_vector_full({})
+
+    assert received == [ell_taper_start] * 3

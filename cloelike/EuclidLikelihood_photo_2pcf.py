@@ -55,7 +55,10 @@ class WLMixin:
         _, _, nlp = self._get_perturbations(parameters)
         she = self._get_she_tracer(parameters, nlp)
         cf_all_th = AngularCorrelationFunctionWigner(
-            self._angular_two_point(she, she, "WL"), self.ells_integration, nlp.k
+            self._angular_two_point(she, she, "WL"),
+            self.ells_integration,
+            nlp.k,
+            ell_taper_start=self.ell_taper_start,
         ).get_xi(np.radians(self.data["theta"] / 60))
         vec_plus = np.array([cf_all_th[key][0, 0] for key in self.WL_keys]).flatten()
         vec_minus = np.array([cf_all_th[key][1, 1] for key in self.WL_keys]).flatten()
@@ -99,7 +102,10 @@ class GCphMixin:
         _, _, nlp = self._get_perturbations(parameters)
         pos = self._get_pos_tracer(parameters, nlp)
         cf_all_th = AngularCorrelationFunctionWigner(
-            self._angular_two_point(pos, pos, "GCph"), self.ells_integration, nlp.k
+            self._angular_two_point(pos, pos, "GCph"),
+            self.ells_integration,
+            nlp.k,
+            ell_taper_start=self.ell_taper_start,
         ).get_xi(np.radians(self.data["theta"] / 60))
         vec = np.array([cf_all_th[key] for key in self.GG_keys]).flatten()
 
@@ -146,7 +152,10 @@ class GGLMixin:
         she = self._get_she_tracer(parameters, nlp)
 
         cf_all_th = AngularCorrelationFunctionWigner(
-            self._angular_two_point(pos, she, "GGL"), self.ells_integration, nlp.k
+            self._angular_two_point(pos, she, "GGL"),
+            self.ells_integration,
+            nlp.k,
+            ell_taper_start=self.ell_taper_start,
         ).get_xi(np.radians(self.data["theta"] / 60))
         vec = np.array([cf_all_th[key][0] for key in self.GGL_keys]).flatten()
 
