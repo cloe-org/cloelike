@@ -235,9 +235,8 @@ class PhotoLikelihoodBase:
             - 'tatt_loop_computer', 'nl_bias_loop_computer': factories called with
               the linear perturbations to build the one-loop kernels for TATT, TATT-M, and
               the nonlinear galaxy bias. Default to cloelib's FAST-PT computers.
-            - 'point_mass_marginalisation': False (default), True or a dict with
-              optional 'prior_sigma' and 'sigma_crit_inv' (n_pos_bins, n_she_bins).
-              Analytic marginalisation over B / theta^2 terms in gamma_t (2PCF only).
+            - 'point_mass_marginalisation': False (default), True or a dict with optional
+              'prior_sigma' and 'sigma_crit_inv'. Marginalises B / theta^2 in gamma_t (2PCF).
         Background: Object representing background cosmology.
         LinPerturbations: Object representing linear perturbations.
         NonLinPerturbations: Object representing non-linear perturbations.

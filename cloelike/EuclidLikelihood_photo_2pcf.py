@@ -154,12 +154,7 @@ class GGLMixin:
         return np.concatenate([v, vec])
 
     def get_point_mass_templates_full(self):
-        """Point-mass templates theta^-2 on the gamma_t block of the full data vector.
-
-        Returns:
-            Array (n_data, n_templates): one template per lens-source pair, or per
-            lens bin scaled by `sigma_crit_inv[i, j]` if given.
-        """
+        """Point-mass templates theta^-2 on the gamma_t rows of the full data vector."""
         start = super().get_data_vector_full().size
         n_data = self.get_data_vector_full().size
         theta_m2 = np.radians(self.data["theta"] / 60) ** -2

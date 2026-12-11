@@ -93,7 +93,11 @@ likelihood = EuclidLikelihood_3x2pt(
 
 ### Point-mass marginalisation for γt
 
-For the 2PCF likelihoods with γt, `settings["point_mass_marginalisation"] = True` marginalises analytically over a term $B_{ij}/\theta^2$ per lens-source pair, through the inverse covariance $C^{-1} - C^{-1}U\,(U^T C^{-1} U + \sigma_B^{-2})^{-1}\,U^T C^{-1}$ with templates $U$ (MacCrann et al. 2020). Pass a dict to set `prior_sigma` (default infinite) or `sigma_crit_inv`, an array of shape `(n_pos_bins, n_she_bins)` that ties the pairs of each lens bin into one template.
+In the 2PCF likelihoods, `settings["point_mass_marginalisation"]` analytically marginalises a point-mass term $B/\theta^2$ in γt (θ in radians):
+
+- `True`: one free $B_{ij}$ per lens-source pair.
+- `{"sigma_crit_inv": S}`: one free $B_i$ per lens bin, with $B_{ij} = B_i S_{ij}$; `S` has shape `(n_pos_bins, n_she_bins)` and holds $\Sigma_{\rm crit}^{-1}$ averaged over each bin pair.
+- `"prior_sigma"` (in the dict): width of a Gaussian prior on each amplitude; flat if absent.
 
 ## Basic example: Spectroscopic GCspectro likelihood
 

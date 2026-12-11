@@ -18,13 +18,11 @@ NO_CUT = [0.0, 1.0e4]
 
 
 def random_covariance(n, seed):
-    """Random correlated covariance with gamma_t-like amplitudes."""
     a = np.random.default_rng(seed).normal(size=(n, n))
     return 1.0e-9 * (a @ a.T / n + np.eye(n))
 
 
 def templates(sigma_crit_inv=None):
-    """Point-mass templates of the gamma_t block, one column per pair or per lens bin."""
     theta_m2 = np.radians(THETA / 60) ** -2
     n_templates = len(GGL_KEYS) if sigma_crit_inv is None else N_BINS
     u = np.zeros((len(GGL_KEYS) * N_THETA, n_templates))
@@ -49,7 +47,6 @@ def base_data(cov):
 
 
 def ggl_likelihood(data_vector, theory, cov, point_mass, scale_cuts=None):
-    """GGL 2PCF likelihood on `data_vector`, with the theory fixed to `theory`."""
     data = base_data(cov)
     data["2pcf"] = {
         key: np.array([data_vector[k * N_THETA : (k + 1) * N_THETA], np.zeros(N_THETA)])
@@ -84,7 +81,6 @@ def ggl_setup():
 
 @pytest.mark.parametrize("point_mass", [None, False])
 def test_point_mass_off_gives_standard_chi2(ggl_setup, point_mass):
-    """Without the setting, or with False, chi2 uses the plain inverse covariance."""
     theory, cov, amplitude = ggl_setup
     data_vector = theory + templates() @ np.full(len(GGL_KEYS), amplitude)
     like = ggl_likelihood(data_vector, theory, cov, point_mass)
@@ -99,7 +95,6 @@ def test_point_mass_off_gives_standard_chi2(ggl_setup, point_mass):
     [(True, None), ({"sigma_crit_inv": SIGMA_CRIT_INV}, SIGMA_CRIT_INV)],
 )
 def test_point_mass_removes_injected_terms(ggl_setup, point_mass, sigma_crit_inv):
-    """Injected B / theta^2 terms of the template shape give chi2 = 0."""
     theory, cov, amplitude = ggl_setup
     u = templates(sigma_crit_inv)
     amplitudes = amplitude * np.linspace(0.5, 1.5, u.shape[1])
@@ -111,7 +106,6 @@ def test_point_mass_removes_injected_terms(ggl_setup, point_mass, sigma_crit_inv
 
 
 def test_point_mass_per_lens_bin_keeps_free_pairs(ggl_setup):
-    """Per-lens-bin templates do not absorb independent per-pair amplitudes."""
     theory, cov, amplitude = ggl_setup
     amplitudes = amplitude * np.array([1.0, -1.0, 0.5, 2.0])
     data_vector = theory + templates() @ amplitudes
@@ -121,7 +115,6 @@ def test_point_mass_per_lens_bin_keeps_free_pairs(ggl_setup):
 
 @pytest.mark.parametrize("sigma_crit_inv", [None, SIGMA_CRIT_INV])
 def test_point_mass_prior_matches_direct_inverse(ggl_setup, sigma_crit_inv):
-    """With a finite prior and scale cuts, chi2 uses (C + sigma^2 U U^T)^-1."""
     theory, cov, amplitude = ggl_setup
     rng = np.random.default_rng(2)
     data_vector = theory + rng.normal(scale=3.0e-5, size=theory.size)
@@ -139,7 +132,6 @@ def test_point_mass_prior_matches_direct_inverse(ggl_setup, sigma_crit_inv):
 
 
 def test_point_mass_flat_prior_with_pair_removed_by_cuts(ggl_setup):
-    """A pair removed by the scale cuts does not make the marginalisation singular."""
     theory, cov, amplitude = ggl_setup
     data_vector = theory + templates() @ np.full(len(GGL_KEYS), amplitude)
     scale_cuts = {key: NO_CUT for key in GGL_KEYS}
@@ -149,7 +141,6 @@ def test_point_mass_flat_prior_with_pair_removed_by_cuts(ggl_setup):
 
 
 def test_point_mass_templates_on_gamma_t_block_of_3x2pt():
-    """In 3x2pt the templates act on the gamma_t rows only."""
     rng = np.random.default_rng(3)
     n_wl = 2 * len(WL_KEYS) * N_THETA
     n_ggl = len(GGL_KEYS) * N_THETA
@@ -177,7 +168,6 @@ def test_point_mass_templates_on_gamma_t_block_of_3x2pt():
 
 
 def test_point_mass_needs_gamma_t():
-    """Switching the marginalisation on without gamma_t raises an error."""
     data = base_data(random_covariance(2 * len(WL_KEYS) * N_THETA, seed=5))
     data["2pcf"] = {key: np.zeros((2, 2, N_THETA)) for key in WL_KEYS}
     like = EuclidLikelihood_WL(
