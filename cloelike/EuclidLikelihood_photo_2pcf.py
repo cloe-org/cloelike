@@ -153,6 +153,23 @@ class GGLMixin:
         self.theory_prediction = cf_all_th
         return np.concatenate([v, vec])
 
+    def get_point_mass_templates_full(self):
+        """Point-mass templates theta^-2 on the gamma_t rows of the full data vector."""
+        start = super().get_data_vector_full().size
+        n_data = self.get_data_vector_full().size
+        theta_m2 = np.radians(self.data["theta"] / 60) ** -2
+        n_theta = theta_m2.size
+        sigma_crit_inv = self.point_mass.get("sigma_crit_inv")
+        n_templates = len(self.GGL_keys) if sigma_crit_inv is None else self.n_pos_bins
+        templates = np.zeros((n_data, n_templates))
+        for k, (_, _, i, j) in enumerate(self.GGL_keys):
+            rows = slice(start + k * n_theta, start + (k + 1) * n_theta)
+            if sigma_crit_inv is None:
+                templates[rows, k] = theta_m2
+            else:
+                templates[rows, i - 1] = theta_m2 * sigma_crit_inv[i - 1][j - 1]
+        return templates
+
 
 class EuclidLikelihood_WL(WLMixin, PhotoLikelihoodBase):
     """

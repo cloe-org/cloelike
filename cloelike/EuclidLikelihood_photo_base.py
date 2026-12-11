@@ -235,6 +235,8 @@ class PhotoLikelihoodBase:
             - 'tatt_loop_computer', 'nl_bias_loop_computer': factories called with
               the linear perturbations to build the one-loop kernels for TATT, TATT-M, and
               the nonlinear galaxy bias. Default to cloelib's FAST-PT computers.
+            - 'point_mass_marginalisation': False (default), True or a dict with optional
+              'prior_sigma' and 'sigma_crit_inv'. Marginalises B / theta^2 in gamma_t (2PCF).
         Background: Object representing background cosmology.
         LinPerturbations: Object representing linear perturbations.
         NonLinPerturbations: Object representing non-linear perturbations.
@@ -326,6 +328,10 @@ class PhotoLikelihoodBase:
             settings.get("nonlinear_param_keys", ("log10TAGN",))
         )
         self.baryon_param_keys = tuple(settings.get("baryon_param_keys", ()))
+        point_mass = settings.get("point_mass_marginalisation", False)
+        self.point_mass = (
+            ({} if point_mass is True else dict(point_mass)) if point_mass else None
+        )
         self.rebin = False
         self.zs = data["z_arr"]
         if self.mode == "coupled":
@@ -622,13 +628,32 @@ class PhotoLikelihoodBase:
         mask = self.get_masking_vector_cached()
         return self.get_data_vector_full()[mask]
 
+    def get_point_mass_templates_full(self):
+        raise ValueError("Point-mass marginalisation needs a gamma_t (2PCF GGL) probe.")
+
+    @staticmethod
+    def _marginalise_templates(inv_cov, templates, prior_sigma=None):
+        """Inverse covariance analytically marginalised over linear template amplitudes."""
+        templates = templates[:, np.any(templates != 0, axis=0)]
+        cinv_t = inv_cov @ templates
+        x = templates.T @ cinv_t
+        if prior_sigma is not None:
+            x += np.eye(x.shape[0]) / prior_sigma**2
+        return inv_cov - cinv_t @ np.linalg.solve(x, cinv_t.T)
+
     @lru_cache(maxsize=None)
     def get_covariance_matrix_masked_inv(self):
         """Compute (once) and cache inverse masked covariance matrix."""
         cov = self.get_covariance_matrix_full()
         mask = self.get_masking_vector_cached()
         cov_masked = cov[mask][:, mask]
-        return np.linalg.inv(cov_masked)
+        inv_cov = np.linalg.inv(cov_masked)
+        if self.point_mass is not None:
+            templates = self.get_point_mass_templates_full()[mask]
+            inv_cov = self._marginalise_templates(
+                inv_cov, templates, self.point_mass.get("prior_sigma")
+            )
+        return inv_cov
 
     def get_theory_vector_full(self, parameters):
         return np.array([])
