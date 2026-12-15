@@ -35,6 +35,7 @@ class EuclidLikelihood_GCspectro_xils_BAO:
         num_mocks: Optional[int] = None,
         TCM_params: Optional[dict] = None,
         bias_relations: Optional[list] = None,
+        AM_shared: Optional[dict] = None,
     ):
         r"""Class constructor
 
@@ -90,6 +91,13 @@ class EuclidLikelihood_GCspectro_xils_BAO:
             The BAO alphas do not depend on these parameters.
         bias_relations: list
             Relations fixing a bias parameter as a function of the others.
+        AM_shared: dict
+            Analytically marginalised parameters shared by several redshift
+            bins, i.e. one linear parameter multiplying the templates of all
+            the bins of a group. Keys are parameter names, values are lists
+            of groups, each a list of keys of ``AM_priors``. The bins of a
+            group must have the same prior. ``None`` (default) means every bin
+            has its own parameters.
         """
         data = data["GCspectro"]
         self.settings = settings["GCspectro"]
@@ -146,6 +154,8 @@ class EuclidLikelihood_GCspectro_xils_BAO:
                 raise ValueError("fcorr cannot be reparametrised.")
 
         self.AM_priors = AM_priors
+        self.AM_shared = AM_shared
+        self._AM_merge = None
         if self.AM_priors:
             unmatched_z = [z for z in AM_priors.keys() if z not in self.redshifts]
             if unmatched_z:
@@ -182,7 +192,7 @@ class EuclidLikelihood_GCspectro_xils_BAO:
             self.AM_params = {}
             AM_means = []
             AM_sigmas = []
-            for z in self.AM_priors.keys():
+            for z in [z for z in self.redshifts if z in self.AM_priors]:
                 self.AM_params[z] = list(self.AM_priors[z].keys())
                 AM_means.extend(
                     [self.AM_priors[z][par][0] for par in self.AM_priors[z].keys()]
@@ -192,6 +202,8 @@ class EuclidLikelihood_GCspectro_xils_BAO:
                 )
             self.AM_means = np.array(AM_means)
             self.AM_sigmas = np.array(AM_sigmas)
+            if self.AM_shared:
+                self._build_AM_merge()
         AM_parameter_names = {
             p for z in (self.AM_priors or {}) for p in self.AM_priors[z]
         }
@@ -201,6 +213,44 @@ class EuclidLikelihood_GCspectro_xils_BAO:
             AM_parameter_names,
             self.TCM_params,
         )
+
+    def _build_AM_merge(self):
+        r"""Builds the matrix that defines how to combine the templates of the AM
+        parameters that are shared by multiple samples, and resorts arrays of means
+        and sigmas accordingly.
+        """
+        full_list = [(z, par) for z in self.AM_params for par in self.AM_params[z]]
+        merged_index = {}
+        select = []
+        for par, groups in self.AM_shared.items():
+            for group in groups:
+                combs = [(z, par) for z in group]
+                missing = [c for c in combs if c not in full_list]
+                if missing:
+                    raise ValueError(
+                        f"Shared parameters {missing} are not analytically marginalised."
+                    )
+                index = [full_list.index(c) for c in combs]
+                if not (
+                    np.allclose(self.AM_means[index], self.AM_means[index[0]])
+                    and np.allclose(self.AM_sigmas[index], self.AM_sigmas[index[0]])
+                ):
+                    raise ValueError(
+                        f"Shared parameter '{par}' must have the same AM prior "
+                        f"in the bins {group}."
+                    )
+                for c in combs:
+                    merged_index[c] = len(select)
+                select.append(index[0])
+        for i, c in enumerate(full_list):
+            if c not in merged_index:
+                merged_index[c] = len(select)
+                select.append(i)
+        self._AM_merge = np.zeros((len(select), len(full_list)))
+        for i, c in enumerate(full_list):
+            self._AM_merge[merged_index[c], i] = 1.0
+        self.AM_means = self.AM_means[select]
+        self.AM_sigmas = self.AM_sigmas[select]
 
     def _prepare(self, data: dict):
         r"""Builds the fiducial cosmology, ingests the raw euclidlib data for
@@ -724,6 +774,11 @@ class EuclidLikelihood_GCspectro_xils_BAO:
         self.theory_vector_AM_reduced = block_diag(*theory_vector_AM_reduced)
         # Masking it (This works since the size of the matrix is consistent)
         self._mask_theory_vector(mask_AM=True)
+        # Parameters shared by several bins: one template, summed over the bins
+        if self._AM_merge is not None:
+            self.masked_theory_vector_AM_reduced = (
+                self._AM_merge @ self.masked_theory_vector_AM_reduced
+            )
         # Calculating chi2 including analytical marginalisation
         diff = self.masked_theory_vector - self.masked_data_vector
         # Intermediate products are computed once and reused; optimize=True
@@ -762,10 +817,15 @@ class EuclidLikelihood_GCspectro_xils_BAO:
             chi2 += np.linalg.slogdet(F2ij)[1]
 
         # Also as a dictionary for easy interpretation
-        vals = iter(self.marg_pars_means_raw)
+        # (shared parameters repeated in every bin of their group)
+        vals = iter(
+            self.marg_pars_means_raw
+            if self._AM_merge is None
+            else self._AM_merge.T @ self.marg_pars_means_raw
+        )
 
         self.marg_pars_means_dict = {
-            z: {par: next(vals) for par in self.AM_params[z]} for z in self.redshifts
+            z: {par: next(vals) for par in self.AM_params[z]} for z in self.AM_params
         }
 
         return -0.5 * chi2
