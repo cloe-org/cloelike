@@ -239,6 +239,8 @@ class PhotoLikelihoodBase:
         LinPerturbations: Object representing linear perturbations.
         NonLinPerturbations: Object representing non-linear perturbations.
         mode (str, optional): Mode of operation, default is "coupled".
+        ell_taper_start (float, optional): Multipole at which the cosine taper of the
+            2PCF Wigner sum starts, default is None (no taper).
     Attributes:
         data (dict): Observational data.
         settings (dict): Configuration settings.
@@ -277,6 +279,7 @@ class PhotoLikelihoodBase:
         NonLinPerturbations,
         ells_integration=None,
         mode="coupled",
+        ell_taper_start=None,
     ):
         self.data = data
         self.settings = settings
@@ -338,6 +341,7 @@ class PhotoLikelihoodBase:
 
         else:
             self.ells_integration = ells_integration
+        self.ell_taper_start = ell_taper_start
 
         if ("cells" in data) and ("n_ell_bins" in settings):
             self._prepare()
