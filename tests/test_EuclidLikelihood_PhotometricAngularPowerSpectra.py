@@ -679,7 +679,7 @@ def _t_tildes_available():
     archive, about 230 MB per matrix) on the first computation if missing.
     """
     try:
-        from cloelib.auxiliary.t_tildes import BLAST_128_64_161, DEFAULT_DATA_DIR
+        from cloelib.utils.t_tildes import BLAST_128_64_161, DEFAULT_DATA_DIR
     except ImportError:
         return False
     target = DEFAULT_DATA_DIR / BLAST_128_64_161.name
@@ -696,7 +696,7 @@ def test_ell_nonlimber_max_selection(data_setup, fiducial_params):
     Marked slow, and skipped unless cloelib's T-tilde dataset is already on
     disk, so that the test suite never triggers its (large) download. To run
     it, download the dataset once, e.g. with
-    `python -c "from cloelib.auxiliary.t_tildes import ensure_dataset; ensure_dataset()"`.
+    `python -c "from cloelib.utils.t_tildes import ensure_dataset; ensure_dataset()"`.
     Uses the decoupled Cls, so that each data point is a single multipole
     (the mixing matrix of the coupled Cls spreads the correction over all of
     them).
