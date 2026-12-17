@@ -506,3 +506,28 @@ def test_likelihood_alpha_iso_AP(data_setup, settings_setup):
     size = like.data_vector.size
     assert like.flattened_covariance_matrix.shape == (size, size)
     assert np.isfinite(like.loglike(default_pars))
+
+
+def test_likelihood_value_with_noise_interlopers(data_setup, settings_setup):
+    """Test the likelihood value with the noise-interloper damping (fnoise and
+    sigmaz_noise), with fcorr < 1 as otherwise the damping term vanishes."""
+    likelihood = EuclidLikelihood_GCspectro_Pls_BAO(
+        data=data_setup,
+        settings=settings_setup,
+        Background=CAMBBackground,
+        SpectroPower=CometEFT_SpectroPower,
+    )
+    nbins = len(likelihood.redshifts)
+
+    parameters = default_pars.copy()
+    parameters["fcorr"] = np.full(nbins, 0.8)
+    parameters["fnoise"] = np.linspace(0.2, 0.5, nbins)
+    parameters["sigmaz_noise"] = np.linspace(0.05, 0.2, nbins)
+
+    computed_loglike = likelihood.loglike(parameters)
+
+    expected_loglike = -25159.053
+    assert computed_loglike == pytest.approx(expected_loglike, rel=1e-5), (
+        f"Expected log-likelihood to be approximately {expected_loglike}, "
+        f"but got {computed_loglike}"
+    )
