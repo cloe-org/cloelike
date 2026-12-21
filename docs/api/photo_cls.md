@@ -20,7 +20,7 @@ show_source: true
 options:
 show_source: true
 
-**Weyl variant** — Used by Weyl-specific Cls likelihoods (note: no Weyl-specific 2PCF likelihoods have been implemented yet).:
+**Weyl variant** — Used by Weyl-specific Cls likelihoods (note: no Weyl-specific 2PCF likelihoods have been implemented yet):
 
 ### PhotoLikelihoodBase_Weyl
 
@@ -59,7 +59,6 @@ show_source: true
 ::: cloelike.EuclidLikelihood_photo_Cls.BNTMixin
 options:
 show_source: true
-
 
 **Concrete likelihoods:**
 
@@ -226,12 +225,6 @@ show_source: true
 ### EuclidLikelihood_GGL_Weyl
 
 ::: cloelike.EuclidLikelihood_photo_Cls_Weyl.EuclidLikelihood_GGL_Weyl
-options:
-show_source: true
-
-### EuclidLikelihood_3x2pt_Weyl
-
-::: cloelike.EuclidLikelihood_photo_Cls_Weyl.EuclidLikelihood_3x2pt_Weyl
 options:
 show_source: true
 
