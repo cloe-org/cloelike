@@ -117,7 +117,6 @@ class GGLMixin_Weyl:
         pos_standard = self._get_pos_tracer(parameters, nlp)
         she_IAOnly = self._get_she_tracer_IAOnly(parameters, nlp)
 
-
         if self.mode == "coupled":
             cell_all_th = AngularTwoPoint(pos_Weyl, she).get_pseudo_Cl(
                 0, Weyl_nlp.k, self.mixmat

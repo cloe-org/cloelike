@@ -1,5 +1,8 @@
 import numpy as np
-from cloelib.cosmology.Weyl_cosmology import WeylLinearPerturbations, WeylNonLinearPerturbations
+from cloelib.cosmology.Weyl_cosmology import (
+    WeylLinearPerturbations,
+    WeylNonLinearPerturbations,
+)
 from cloelib.observables.photo.positions_Weyl import (
     PositionsTracer_Weyl_GC,
     PositionsTracer_Weyl_GGL,
@@ -103,7 +106,7 @@ class PhotoLikelihoodBase_Weyl(PhotoLikelihoodBase):
         # Add z_ini to the redshift array for the perturbation objects, since the Weyl wrapper will require it.
         if self.settings.get("z_ini") is None:
             raise ValueError("z_ini must be set in settings")
-        
+
         z_ini = self.settings.get("z_ini")
         z_vals = np.append(self.zs, z_ini)
 
@@ -151,7 +154,9 @@ class PhotoLikelihoodBase_Weyl(PhotoLikelihoodBase):
         _, lp, nlp = self._get_perturbations(parameters)
 
         Weyl_lp = WeylLinearPerturbations(lp, self.zs, self.settings.get("z_ini"))
-        Weyl_nlp = WeylNonLinearPerturbations(nlp, Weyl_lp, self.zs, self.settings.get("z_ini"))
+        Weyl_nlp = WeylNonLinearPerturbations(
+            nlp, Weyl_lp, self.zs, self.settings.get("z_ini")
+        )
 
         result = (Weyl_lp, Weyl_nlp)
         self._Weyl_perturbations_cache = (key, result)
@@ -199,19 +204,16 @@ class PhotoLikelihoodBase_Weyl(PhotoLikelihoodBase):
                 include_rsd=include_rsd,
             )
         else:
-            raise ValueError(
-                f"Invalid mode: {mode}. Must be 'GC' or 'GGL'."
-            )
+            raise ValueError(f"Invalid mode: {mode}. Must be 'GC' or 'GGL'.")
 
         return tracer
 
     def _get_she_tracer(self, parameters, Weyl_nlp):
         """Build the ShearTracer for the given parameters/nlp.
-        No cashing is done here, since the ShearTracer is only 
-        used in the GGL part (WL is currently not supported as 
-        part of the Weyl analysis) """
+        No cashing is done here, since the ShearTracer is only
+        used in the GGL part (WL is currently not supported as
+        part of the Weyl analysis)"""
         nuisance = self._select(parameters, self.full_she_keys, self.optional_she_keys)
-        key = self._cosmo_key(parameters) + tuple(sorted(nuisance.items()))
         loop_computer = None
 
         tracer = ShearTracer(
@@ -226,7 +228,7 @@ class PhotoLikelihoodBase_Weyl(PhotoLikelihoodBase):
 
     def _get_pos_tracer(self, parameters, nlp):
         """Build the PositionsTracer for the given parameters/nlp,
-        No cashing is done here, since the standard PositionsTracer 
+        No cashing is done here, since the standard PositionsTracer
         is only used in the IA-only GGL part of the Weyl analysis"""
         nuisance = self._select(parameters, self.full_pos_keys, self.optional_pos_keys)
 
@@ -260,7 +262,7 @@ class PhotoLikelihoodBase_Weyl(PhotoLikelihoodBase):
 
     def _get_she_tracer_IAOnly(self, parameters, nlp):
         """Build the IA-only ShearTracer for the given parameters/nlp.
-        No cashing is done here, since the ShearTracer_IAOnly 
+        No cashing is done here, since the ShearTracer_IAOnly
         is only used in the IA-only GGL part of the Weyl analysis"""
         nuisance = self._select(parameters, self.full_she_keys, self.optional_she_keys)
 
