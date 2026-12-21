@@ -1,6 +1,7 @@
 import numpy as np
 from cloelib.summary_statistics.angular_two_point import AngularTwoPoint
 from cloelike.EuclidLikelihood_photo_base_Weyl import PhotoLikelihoodBase_Weyl
+import dataclasses
 
 
 class GCphMixin_Weyl:
@@ -134,7 +135,10 @@ class GGLMixin_Weyl:
 
         # Total GGL: Weyl lensing term + standard IA term
         cell_all_th = {
-            key: cell_all_th[key] + cell_all_th_IAOnly[key] for key in cell_all_th
+            key: dataclasses.replace(
+                cell, array=cell.array + cell_all_th_IAOnly[key].array
+            )
+            for key, cell in cell_all_th.items()
         }
         vec = np.array([cell_all_th[key][0] for key in self.GGL_keys]).flatten()
         self.theory_prediction.update(cell_all_th)
