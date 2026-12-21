@@ -41,3 +41,13 @@ show_source: true
 ::: cloelike.EuclidLikelihood_GCspectro_Pls_BAO
 options:
 show_source: true
+
+---
+
+## Joint Correlation Function Multipoles + BAO
+
+### EuclidLikelihood_GCspectro_xils_BAO
+
+::: cloelike.EuclidLikelihood_GCspectro_xils_BAO
+options:
+show_source: true

@@ -14,15 +14,18 @@
 
 ## 📋 Available Likelihoods
 
-| Class                            | Observable                                                            |
-| -------------------------------- | --------------------------------------------------------------------- |
-| `EuclidLikelihood_WL`            | Weak Lensing (WL) angular power spectra                               |
-| `EuclidLikelihood_GCph`          | Photometric Galaxy Clustering (GCph) angular power spectra            |
-| `EuclidLikelihood_GGL`           | Galaxy–Galaxy Lensing (GGL) angular power spectra                     |
-| `EuclidLikelihood_3x2pt`         | 3×2pt (WL + GCph + GGL) combined                                      |
-| `EuclidLikelihood_2x2pt`         | 2×2pt (WL + GGL) combined                                             |
-| `EuclidLikelihood_GCspectro_Pls` | Spectroscopic Galaxy Clustering (GCspectro) power spectrum multipoles |
-| `EuclidLikelihood_GCspectro_BAO` | Baryon Acoustic Oscillations (BAO)                                    |
+| Class                                 | Observable                                                                              |
+| ------------------------------------- | --------------------------------------------------------------------------------------- |
+| `EuclidLikelihood_WL`                 | Weak Lensing (WL) angular power spectra                                                 |
+| `EuclidLikelihood_GCph`               | Photometric Galaxy Clustering (GCph) angular power spectra                              |
+| `EuclidLikelihood_GGL`                | Galaxy–Galaxy Lensing (GGL) angular power spectra                                       |
+| `EuclidLikelihood_3x2pt`              | 3×2pt (WL + GCph + GGL) combined                                                        |
+| `EuclidLikelihood_2x2pt`              | 2×2pt (WL + GGL) combined                                                               |
+| `EuclidLikelihood_GCspectro_Pls`      | Spectroscopic Galaxy Clustering (GCspectro) power spectrum multipoles                   |
+| `EuclidLikelihood_GCspectro_xils`     | Spectroscopic Galaxy Clustering (GCspectro) correlation function multipoles             |
+| `EuclidLikelihood_GCspectro_BAO`      | Baryon Acoustic Oscillations (BAO)                                                      |
+| `EuclidLikelihood_GCspectro_Pls_BAO`  | Joint BAO + spectroscopic Galaxy Clustering (GCspectro) power spectrum multipoles       |
+| `EuclidLikelihood_GCspectro_xils_BAO` | Joint BAO + spectroscopic Galaxy Clustering (GCspectro) correlation function multipoles |
 
 ---
 
