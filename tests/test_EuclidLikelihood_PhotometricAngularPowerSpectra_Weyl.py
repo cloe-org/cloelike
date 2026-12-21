@@ -170,7 +170,6 @@ def test_weyl_likelihood_loglike(request, weyl_params, name):
     assert not np.isinf(val)
 
 
-
 def test_weyl_2x2pt_is_ggl_then_gcph(like_gc, like_ggl, like_2x2pt, weyl_params):
     """The 2x2pt theory vector is the GGL vector followed by the GCph vector.
 
