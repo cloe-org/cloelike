@@ -20,6 +20,14 @@ show_source: true
 options:
 show_source: true
 
+**Weyl variant** — Used by Weyl-specific Cls likelihoods (note: no Weyl-specific 2PCF likelihoods have been implemented yet):
+
+### PhotoLikelihoodBase_Weyl
+
+::: cloelike.EuclidLikelihood_photo_base_Weyl.PhotoLikelihoodBase_Weyl
+options:
+show_source: true
+
 ---
 
 ## Angular Power Spectra (Cls)
@@ -183,5 +191,45 @@ show_source: true
 ### EuclidLikelihood_WLCosebi
 
 ::: cloelike.EuclidLikelihood_photo_COSEBIs.EuclidLikelihood_WLCosebi
+options:
+show_source: true
+
+---
+
+## Weyl Angular Power Spectra (Cls)
+
+Classes from `cloelike.EuclidLikelihood_photo_Cls_Weyl`. Cls likelihoods for the Weyl-potential analysis, using the Weyl tracers and perturbations of cloelib. Require `settings['z_ini']` and `galaxy_bias_model='per_bin'`.
+
+**Mixins** — composable building blocks for Weyl Cls likelihoods:
+
+### GCphMixin_Weyl
+
+::: cloelike.EuclidLikelihood_photo_Cls_Weyl.GCphMixin_Weyl
+options:
+show_source: true
+
+### GGLMixin_Weyl
+
+::: cloelike.EuclidLikelihood_photo_Cls_Weyl.GGLMixin_Weyl
+options:
+show_source: true
+
+**Concrete Weyl likelihoods:**
+
+### EuclidLikelihood_GCph_Weyl
+
+::: cloelike.EuclidLikelihood_photo_Cls_Weyl.EuclidLikelihood_GCph_Weyl
+options:
+show_source: true
+
+### EuclidLikelihood_GGL_Weyl
+
+::: cloelike.EuclidLikelihood_photo_Cls_Weyl.EuclidLikelihood_GGL_Weyl
+options:
+show_source: true
+
+### EuclidLikelihood_2x2pt_Weyl
+
+::: cloelike.EuclidLikelihood_photo_Cls_Weyl.EuclidLikelihood_2x2pt_Weyl
 options:
 show_source: true
