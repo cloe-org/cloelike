@@ -1,20 +1,12 @@
 import numpy as np
-<<<<<<< Updated upstream
-from cloelib.cosmology.Weyl_cosmology import WeylPerturbations
-=======
 from cloelib.cosmology.Weyl_cosmology import WeylLinearPerturbations, WeylNonLinearPerturbations
->>>>>>> Stashed changes
 from cloelib.observables.photo.positions_Weyl import (
     PositionsTracer_Weyl_GC,
     PositionsTracer_Weyl_GGL,
     ShearTracer_IAOnly,
 )
 from cloelib.observables.photo.positions import PositionsTracer
-<<<<<<< Updated upstream
-from cloelib.observables.photo.shear import PBJTATTLoopComputer
-=======
 from cloelib.observables.photo.shear import PBJTATTLoopComputer, ShearTracer
->>>>>>> Stashed changes
 from cloelike.EuclidLikelihood_photo_base import PhotoLikelihoodBase
 
 
@@ -109,12 +101,8 @@ class PhotoLikelihoodBase_Weyl(PhotoLikelihoodBase):
         )
 
         # Add z_ini to the redshift array for the perturbation objects, since the Weyl wrapper will require it.
-<<<<<<< Updated upstream
-        z_vals = np.append(self.zs, self.settings.get("z_ini"))
-=======
         z_ini = self.settings.get("z_ini", 4.0)
         z_vals = np.append(self.zs, z_ini)
->>>>>>> Stashed changes
 
         lp = self.LinPerturbations(background=background, redshifts=z_vals)
 
@@ -159,15 +147,6 @@ class PhotoLikelihoodBase_Weyl(PhotoLikelihoodBase):
 
         _, lp, nlp = self._get_perturbations(parameters)
 
-<<<<<<< Updated upstream
-        Weyl_p = WeylPerturbations(nlp, lp, self.zs, self.settings.get("z_ini"))
-
-        result = Weyl_p
-        self._Weyl_perturbations_cache = (key, result)
-        return result
-
-    def _get_pos_tracer_Weyl(self, parameters, nlp, mode):
-=======
         Weyl_lp = WeylLinearPerturbations(lp, self.zs, self.settings.get("z_ini"))
         Weyl_nlp = WeylNonLinearPerturbations(nlp, Weyl_lp, self.zs, self.settings.get("z_ini"))
 
@@ -176,7 +155,6 @@ class PhotoLikelihoodBase_Weyl(PhotoLikelihoodBase):
         return result
 
     def _get_pos_tracer_Weyl(self, parameters, Weyl_nlp, mode):
->>>>>>> Stashed changes
         """Build the Weyl-specific position tracer.
         Note: Unlike the parent class, which has a single PositionsTracer, the Weyl likelihood has two different position tracers: one for GC and one for GGL.
         This method returns the appropriate tracer based on the `mode` argument.
@@ -202,11 +180,7 @@ class PhotoLikelihoodBase_Weyl(PhotoLikelihoodBase):
 
         if mode == "GC":
             tracer = PositionsTracer_Weyl_GC(
-<<<<<<< Updated upstream
-                nlp,
-=======
                 Weyl_nlp,
->>>>>>> Stashed changes
                 self.data["dndz_pos"],
                 self.zs,
                 nuisance_params=nuisance_params,
@@ -216,11 +190,7 @@ class PhotoLikelihoodBase_Weyl(PhotoLikelihoodBase):
         elif mode == "GGL":
             Jhat_params = {k: parameters[k] for k in self.Jhat_keys}
             tracer = PositionsTracer_Weyl_GGL(
-<<<<<<< Updated upstream
-                nlp,
-=======
                 Weyl_nlp,
->>>>>>> Stashed changes
                 self.data["dndz_pos"],
                 self.zs,
                 nuisance_params=nuisance_params,
@@ -235,8 +205,6 @@ class PhotoLikelihoodBase_Weyl(PhotoLikelihoodBase):
         # Removed caching (GC and GGL need to use two different pos tracers)
         return tracer
 
-<<<<<<< Updated upstream
-=======
     def _get_she_tracer(self, parameters, Weyl_nlp):
         """Build (and cache) the ShearTracer for the given parameters/nlp, so
         WL and GGL do not each rebuild it within the same call."""
@@ -256,7 +224,6 @@ class PhotoLikelihoodBase_Weyl(PhotoLikelihoodBase):
         self._she_tracer_cache = (key, tracer)
         return tracer
 
->>>>>>> Stashed changes
     def _get_pos_tracer(self, parameters, nlp):
         """Build (and cache) the PositionsTracer for the given parameters/nlp,
         so GCph and GGL do not each rebuild it within the same call."""

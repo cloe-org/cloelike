@@ -41,28 +41,16 @@ class GCphMixin_Weyl:
 
     def get_theory_vector_full(self, parameters):
         v = super().get_theory_vector_full(parameters)
-<<<<<<< Updated upstream
-        Weyl_p = self._get_Weyl_perturbations(parameters)
-        pos = self._get_pos_tracer_Weyl(parameters, Weyl_p, mode="GC")
-        if self.mode == "coupled":
-            cell_all_th = AngularTwoPoint(pos, pos).get_pseudo_Cl(
-                0, Weyl_p.k, self.mixmat
-=======
         _, Weyl_nlp = self._get_Weyl_perturbations(parameters)
         pos = self._get_pos_tracer_Weyl(parameters, Weyl_nlp, mode="GC")
         if self.mode == "coupled":
             cell_all_th = AngularTwoPoint(pos, pos).get_pseudo_Cl(
                 0, Weyl_nlp.k, self.mixmat
->>>>>>> Stashed changes
             )
             vec = np.array([cell_all_th[key] for key in self.GG_keys]).flatten()
         else:
             cell_all_th = AngularTwoPoint(pos, pos).get_Cl(
-<<<<<<< Updated upstream
-                self.data["ells"], 0, Weyl_p.k
-=======
                 self.data["ells"], 0, Weyl_nlp.k
->>>>>>> Stashed changes
             )
             vec = np.array([cell_all_th[key] for key in self.GG_keys]).flatten()
         self.theory_prediction.update(cell_all_th)
@@ -113,30 +101,14 @@ class GGLMixin_Weyl:
     def get_theory_vector_full(self, parameters):
         v = super().get_theory_vector_full(parameters)
         _, _, nlp = self._get_perturbations(parameters)
-<<<<<<< Updated upstream
-        Weyl_p = self._get_Weyl_perturbations(parameters)
-
-        pos_Weyl = self._get_pos_tracer_Weyl(parameters, Weyl_p, mode="GGL")
-        she = self._get_she_tracer(parameters, Weyl_p)
-=======
         _, Weyl_nlp = self._get_Weyl_perturbations(parameters)
 
         pos_Weyl = self._get_pos_tracer_Weyl(parameters, Weyl_nlp, mode="GGL")
         she = self._get_she_tracer(parameters, Weyl_nlp)
->>>>>>> Stashed changes
 
         pos_standard = self._get_pos_tracer(parameters, nlp)
         she_IAOnly = self._get_she_tracer_IAOnly(parameters, nlp)
 
-<<<<<<< Updated upstream
-        if self.mode == "coupled":
-            cell_all_th = AngularTwoPoint(pos_Weyl, she).get_pseudo_Cl(
-                0, Weyl_p.k, self.mixmat
-            )
-            cell_all_th_IAOnly = AngularTwoPoint(
-                pos_standard, she_IAOnly
-            ).get_pseudo_Cl(0, Weyl_p.k, self.mixmat)
-=======
 
         if self.mode == "coupled":
             cell_all_th = AngularTwoPoint(pos_Weyl, she).get_pseudo_Cl(
@@ -145,7 +117,6 @@ class GGLMixin_Weyl:
             cell_all_th_IAOnly = AngularTwoPoint(
                 pos_standard, she_IAOnly
             ).get_pseudo_Cl(0, Weyl_nlp.k, self.mixmat)
->>>>>>> Stashed changes
             vec = np.array(
                 [
                     cell_all_th[key][0] + cell_all_th_IAOnly[key][0]
@@ -154,20 +125,12 @@ class GGLMixin_Weyl:
             ).flatten()
         else:
             cell_all_th = AngularTwoPoint(pos_Weyl, she).get_Cl(
-<<<<<<< Updated upstream
-                self.data["ells"], 0, Weyl_p.k
-            )
-            cell_all_th_IAOnly = AngularTwoPoint(pos_standard, she_IAOnly).get_Cl(
-                self.data["ells"], 0, Weyl_p.k
-            )
-=======
                 self.data["ells"], 0, Weyl_nlp.k
             )
             cell_all_th_IAOnly = AngularTwoPoint(pos_standard, she_IAOnly).get_Cl(
                 self.data["ells"], 0, Weyl_nlp.k
             )
            
->>>>>>> Stashed changes
             vec = np.array(
                 [
                     cell_all_th[key][0] + cell_all_th_IAOnly[key][0]
