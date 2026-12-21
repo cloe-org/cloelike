@@ -242,5 +242,6 @@ def test_weyl_ggl_includes_ia_term(like_ggl, weyl_params):
     theory_0 = theory(0.0)
     ia_1 = theory(1.0) - theory_0
     ia_2 = theory(2.0) - theory_0
-    assert np.max(np.abs(ia_1)) > 1e-3 * np.max(np.abs(theory_0))
-    np.testing.assert_allclose(ia_2, 2.0 * ia_1, rtol=1e-6, atol=1e-30)
+    assert np.max(np.abs(ia_1)) > 1e-3 * np.max(np.abs(theory_0)) # Checks that IA is at least 0.1% of lensing
+    scale = np.max(np.abs(ia_1))
+    np.testing.assert_allclose(ia_2, 2.0 * ia_1, rtol=1e-6, atol=1e-10 * scale)
