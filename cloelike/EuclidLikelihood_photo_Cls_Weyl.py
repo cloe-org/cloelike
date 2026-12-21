@@ -5,10 +5,13 @@ from cloelike.EuclidLikelihood_photo_base_Weyl import PhotoLikelihoodBase_Weyl
 
 class GCphMixin_Weyl:
     """
-    Mixin class providing photometric angular galaxy clustering specific functionality for photometric likelihoods.
-    This mixin extends the base photometric likelihood class to include methods and attributes
-    necessary for handling weak lensing data, such as initializing shear bins, constructing
-    masking vectors, and computing data and theory vectors specific to weak lensing.
+    Mixin class providing photometric angular galaxy clustering specific functionality
+    for the Weyl-potential photometric likelihoods.
+    This mixin extends the Weyl photometric base likelihood class to include methods and
+    attributes necessary for handling galaxy clustering data, such as initializing position
+    bins, constructing masking vectors, and computing data and theory vectors specific to
+    galaxy clustering. The theory uses `PositionsTracer_Weyl_GC` with the Weyl perturbations,
+    with the galaxy bias given per bin by the `bhat_bin{i}` parameters.
     """
 
     def __init__(self, *args, **kwargs):
@@ -59,10 +62,15 @@ class GCphMixin_Weyl:
 
 class GGLMixin_Weyl:
     """
-    Mixin class providing galaxy-galaxy lensing specific functionality for photometric likelihoods.
-    This mixin extends the base photometric likelihood class to include methods and attributes
-    necessary for handling weak lensing data, such as initializing shear bins, constructing
-    masking vectors, and computing data and theory vectors specific to weak lensing.
+    Mixin class providing galaxy-galaxy lensing specific functionality for the
+    Weyl-potential photometric likelihoods.
+    This mixin extends the Weyl photometric base likelihood class to include methods and
+    attributes necessary for handling galaxy-galaxy lensing data, such as initializing
+    position and shear bins, constructing masking vectors, and computing data and theory
+    vectors specific to galaxy-galaxy lensing. The theory is the sum of the Weyl term,
+    `PositionsTracer_Weyl_GGL` x lensing-only `ShearTracer` with the Weyl perturbations and
+    the per-bin `bhat_bin{i}` and `Jhat_bin{i}` parameters, and the intrinsic-alignment term,
+    standard `PositionsTracer` x `ShearTracer_IAOnly` with the standard perturbations.
     """
 
     def __init__(self, *args, **kwargs):
@@ -117,12 +125,6 @@ class GGLMixin_Weyl:
             cell_all_th_IAOnly = AngularTwoPoint(
                 pos_standard, she_IAOnly
             ).get_pseudo_Cl(0, Weyl_nlp.k, self.mixmat)
-            vec = np.array(
-                [
-                    cell_all_th[key][0] + cell_all_th_IAOnly[key][0]
-                    for key in self.GGL_keys
-                ]
-            ).flatten()
         else:
             cell_all_th = AngularTwoPoint(pos_Weyl, she).get_Cl(
                 self.data["ells"], 0, Weyl_nlp.k
@@ -130,32 +132,32 @@ class GGLMixin_Weyl:
             cell_all_th_IAOnly = AngularTwoPoint(pos_standard, she_IAOnly).get_Cl(
                 self.data["ells"], 0, Weyl_nlp.k
             )
-           
-            vec = np.array(
-                [
-                    cell_all_th[key][0] + cell_all_th_IAOnly[key][0]
-                    for key in self.GGL_keys
-                ]
-            ).flatten()
+
+        # Total GGL: Weyl lensing term + standard IA term
+        cell_all_th = {
+            key: cell_all_th[key] + cell_all_th_IAOnly[key] for key in cell_all_th
+        }
+        vec = np.array([cell_all_th[key][0] for key in self.GGL_keys]).flatten()
         self.theory_prediction.update(cell_all_th)
         return np.concatenate([v, vec])
 
 
 class EuclidLikelihood_GCph_Weyl(GCphMixin_Weyl, PhotoLikelihoodBase_Weyl):
     """
-    EuclidLikelihood_GCph_Weyl computes the likelihood for galaxy clustering photometric (GCph) data
-    using the Euclid survey specifications.
+    EuclidLikelihood_GCph_Weyl computes the likelihood for galaxy clustering photometric
+    (GCph) data in the Weyl-potential parametrisation, using the Euclid survey specifications.
 
     Inherits from:
-        PhotoLikelihoodBase: Base class for photometric likelihoods.
-        GCphMixin: Mixin providing GCph-specific functionality.
+        PhotoLikelihoodBase_Weyl: Base class for the Weyl photometric likelihoods.
+        GCphMixin_Weyl: Mixin providing Weyl GCph-specific functionality.
 
     Parameters
     ----------
     data : dict
         Input data required for likelihood computation, including observed ells and other relevant quantities.
     settings : dict
-        Configuration settings for the likelihood calculation.
+        Configuration settings for the likelihood calculation. Must include `z_ini` and
+        `galaxy_bias_model="per_bin"`.
     Background : object
         Instance representing the cosmological background model.
     LinPerturbations : object
@@ -171,23 +173,25 @@ class EuclidLikelihood_GCph_Weyl(GCphMixin_Weyl, PhotoLikelihoodBase_Weyl):
 
 class EuclidLikelihood_GGL_Weyl(GGLMixin_Weyl, PhotoLikelihoodBase_Weyl):
     """
-    EuclidLikelihood_GGL_Weyl class for galaxy-galaxy lensing likelihood computation.
+    EuclidLikelihood_GGL_Weyl class for galaxy-galaxy lensing likelihood computation in the
+    Weyl-potential parametrisation.
 
-    This class combines the functionalities of PhotoLikelihoodBase and GGLMixin to compute
-    the likelihood for galaxy-galaxy lensing (GGL) using photometric data. It initializes
-    the necessary components and constructs a masking vector based on scale cuts for each
-    GGL key.
+    This class combines the functionalities of PhotoLikelihoodBase_Weyl and GGLMixin_Weyl to
+    compute the likelihood for galaxy-galaxy lensing (GGL) using photometric data. It
+    initializes the necessary components and constructs a masking vector based on scale cuts
+    for each GGL key.
 
     Inherits from:
-        PhotoLikelihoodBase: Base class for photometric likelihoods.
-        GGLMixin: Mixin providing GGL-specific functionality.
+        PhotoLikelihoodBase_Weyl: Base class for the Weyl photometric likelihoods.
+        GGLMixin_Weyl: Mixin providing Weyl GGL-specific functionality.
 
     Parameters
     ----------
     data : dict
         Input data required for likelihood computation, including observed ells and other relevant quantities.
     settings : dict
-        Configuration settings for the likelihood calculation.
+        Configuration settings for the likelihood calculation. Must include `z_ini` and
+        `galaxy_bias_model="per_bin"`.
     Background : object
         Instance representing the cosmological background model.
     LinPerturbations : object
@@ -205,21 +209,24 @@ class EuclidLikelihood_2x2pt_Weyl(
     GCphMixin_Weyl, GGLMixin_Weyl, PhotoLikelihoodBase_Weyl
 ):
     """
-    Likelihood class for Euclid 2x2pt photometric clustering and galaxy-galaxy lensing analysis.
+    Likelihood class for Euclid 2x2pt photometric clustering and galaxy-galaxy lensing
+    analysis in the Weyl-potential parametrisation.
 
-    This class combines galaxy clustering (GCph) and galaxy-galaxy lensing (GGL) likelihoods,
-    providing methods to compute the full data and theory vectors for both probes.
+    This class combines the Weyl galaxy clustering (GCph) and galaxy-galaxy lensing (GGL)
+    likelihoods, providing methods to compute the full data and theory vectors for both probes.
 
     Note: The order of inheritance matters due to the method resolution order (MRO) in Python
-    and how mixins extend the base class functionality. The order of the mixins assumes
-    the ordering of the covariance matrix blocks is GCph, GGL.
+    and how mixins extend the base class functionality. Each mixin appends its block after
+    the blocks of the mixins that follow it in the MRO, so the data vector, and therefore
+    the covariance matrix blocks, are ordered GGL and GCph.
 
     Parameters
     ----------
     data : dict
         Input data dictionary containing observed power spectra and related quantities.
     settings : dict
-        Configuration settings for the likelihood analysis.
+        Configuration settings for the likelihood analysis. Must include `z_ini` and
+        `galaxy_bias_model="per_bin"`.
     Background : object
         Cosmological background model instance.
     LinPerturbations : object

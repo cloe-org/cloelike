@@ -101,7 +101,10 @@ class PhotoLikelihoodBase_Weyl(PhotoLikelihoodBase):
         )
 
         # Add z_ini to the redshift array for the perturbation objects, since the Weyl wrapper will require it.
-        z_ini = self.settings.get("z_ini", 4.0)
+        if self.settings.get("z_ini") is None:
+            raise ValueError("z_ini must be set in settings")
+        
+        z_ini = self.settings.get("z_ini")
         z_vals = np.append(self.zs, z_ini)
 
         lp = self.LinPerturbations(background=background, redshifts=z_vals)
@@ -132,9 +135,9 @@ class PhotoLikelihoodBase_Weyl(PhotoLikelihoodBase):
 
         The ordinary perturbation objects are built by
         :meth:`PhotoLikelihoodBase._get_perturbations` and then wrapped by
-        :class:`WeylPerturbations`.
+        :class:`WeylLinearPerturbations` and :class:`WeylNonLinearPerturbations.
         The resulting tuple has the same background object as the parent and
-        Weyl-specific perturbation object for tracer use.
+        Weyl-specific perturbation objects for tracer use.
         """
         if self.settings.get("z_ini") is None:
             raise ValueError("z_ini must be set in settings")
@@ -173,8 +176,6 @@ class PhotoLikelihoodBase_Weyl(PhotoLikelihoodBase):
             ValueError: If ``mode`` is not ``"GC"`` or ``"GGL"``.
         """
 
-        # Removed checking for cashed object (GC and GGL need to use two different pos tracers)
-
         nuisance_params = {k: parameters[k] for k in self.full_pos_keys}
         include_rsd = self.settings.get("include_rsd", False)
 
@@ -199,18 +200,18 @@ class PhotoLikelihoodBase_Weyl(PhotoLikelihoodBase):
             )
         else:
             raise ValueError(
-                f"Invalid mode: {mode}. Must be 'GC', 'GGL' or 'standard'."
+                f"Invalid mode: {mode}. Must be 'GC' or 'GGL'."
             )
 
-        # Removed caching (GC and GGL need to use two different pos tracers)
         return tracer
 
     def _get_she_tracer(self, parameters, Weyl_nlp):
-        """Build (and cache) the ShearTracer for the given parameters/nlp, so
-        WL and GGL do not each rebuild it within the same call."""
+        """Build the ShearTracer for the given parameters/nlp.
+        No cashing is done here, since the ShearTracer is only 
+        used in the GGL part (WL is currently not supported as 
+        part of the Weyl analysis) """
         nuisance = self._select(parameters, self.full_she_keys, self.optional_she_keys)
         key = self._cosmo_key(parameters) + tuple(sorted(nuisance.items()))
-        cached = getattr(self, "_she_tracer_cache", None)
         loop_computer = None
 
         tracer = ShearTracer(
@@ -221,18 +222,13 @@ class PhotoLikelihoodBase_Weyl(PhotoLikelihoodBase):
             ia_model=None,
             tatt_loop_computer=loop_computer,
         )
-        self._she_tracer_cache = (key, tracer)
         return tracer
 
     def _get_pos_tracer(self, parameters, nlp):
-        """Build (and cache) the PositionsTracer for the given parameters/nlp,
-        so GCph and GGL do not each rebuild it within the same call."""
+        """Build the PositionsTracer for the given parameters/nlp,
+        No cashing is done here, since the standard PositionsTracer 
+        is only used in the IA-only GGL part of the Weyl analysis"""
         nuisance = self._select(parameters, self.full_pos_keys, self.optional_pos_keys)
-
-        # key = self._cosmo_key(parameters) + tuple(sorted(nuisance.items()))
-        # cached = getattr(self, "_pos_tracer_cache", None)
-        # if cached is not None and cached[0] == key:
-        #    return cached[1]
 
         # Calculate sigma8(z_effs)
         dndz_pos = self.data["dndz_pos"]
@@ -249,7 +245,7 @@ class PhotoLikelihoodBase_Weyl(PhotoLikelihoodBase):
 
         # Add b1_photo_bin parameters by dividing bhat through respective sigma8(z_eff) value
         for i, sigma8 in enumerate(np.atleast_1d(sigma8_zeffs)):
-            nuisance[f"b1_photo_bin{i + 1}"] = nuisance[f"bhat_bin{i}"] / sigma8
+            nuisance[f"b1_photo_bin{i}"] = nuisance[f"bhat_bin{i}"] / sigma8
 
         tracer = PositionsTracer(
             nlp,
@@ -260,12 +256,12 @@ class PhotoLikelihoodBase_Weyl(PhotoLikelihoodBase):
             include_rsd=self.settings.get("include_rsd", False),
         )
 
-        # self._pos_tracer_cache = (key, tracer)
         return tracer
 
     def _get_she_tracer_IAOnly(self, parameters, nlp):
-        """Build (and cache) the ShearTracer for the given parameters/nlp, so
-        WL and GGL do not each rebuild it within the same call."""
+        """Build the IA-only ShearTracer for the given parameters/nlp.
+        No cashing is done here, since the ShearTracer_IAOnly 
+        is only used in the IA-only GGL part of the Weyl analysis"""
         nuisance = self._select(parameters, self.full_she_keys, self.optional_she_keys)
 
         if self.ia_model is None:
