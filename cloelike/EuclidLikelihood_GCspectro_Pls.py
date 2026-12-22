@@ -4,12 +4,20 @@ import warnings
 from copy import deepcopy
 from dataclasses import replace
 from scipy.linalg import block_diag
+from importlib import import_module
 from typing import Optional
 
 from cloelib.summary_statistics.legendre_multipoles import LegendreMultipoles
 from cloelib.summary_statistics.APDistortion import APDistortion
 
 from cloelike.bias_relations import apply_bias_relations, check_bias_relations
+from cloelike.dark_energy import (
+    DARK_ENERGY_MODELS,
+    build_dark_energy_background,
+    build_lcdm_background,
+    check_dark_energy_options,
+    get_dark_energy_model,
+)
 
 
 class EuclidLikelihood_GCspectro_Pls:
@@ -31,6 +39,11 @@ class EuclidLikelihood_GCspectro_Pls:
         num_mocks: Optional[int] = None,
         TCM_params: Optional[dict] = None,
         bias_relations: Optional[list] = None,
+        BackgroundLCDM: Optional[type] = None,
+        zbin_edges: Optional[np.ndarray] = None,
+        z_i: Optional[np.ndarray] = None,
+        w_transition: Optional[float] = None,
+        fde_transition: Optional[float] = None,
     ):
         r"""Class constructor
 
@@ -83,6 +96,37 @@ class EuclidLikelihood_GCspectro_Pls:
             ``None`` (default) means no parameter uses this reparametrisation.
         bias_relations: list
             Relations fixing a bias parameter as a function of the others.
+        BackgroundLCDM: type
+            Background class taking ``w0`` and ``wa`` (for example
+            ``CAMBBackground``). Required, together with ``Perturbations``,
+            when ``SpectroPower`` is ``PBJSpectroPowerDarkEnergy``. It builds
+            the LCDM linear spectrum of the PBJ kernels and the w0wa fiducial
+            cosmology. ``Background`` is then one of the classes in
+            ``cloelike.dark_energy`` and is used for distances and growth:
+
+            - ``DEBinnedEoSBackground``: ``zbin_edges``, samples ``w_i``
+            - ``DEBinnedDensityBackground``: ``zbin_edges``, samples ``fde_i``
+              and optionally ``w0_transition``
+            - ``DESplinedEoSBackground``: ``z_i``, samples ``w_i``
+            - ``DESplinedDensityBackground``: ``z_i``, samples ``fde_i`` and
+              optionally ``w0_transition``
+
+            ``w_i``, ``fde_i`` and ``w0_transition`` are not constructor
+            arguments: they are read from the ``parameters`` dictionary given
+            to ``loglike`` and ``loglike_AM``. ``w0_transition`` is ``w(z=0)``
+            of the cubic joining ``f_DE(0) = 1`` to the first bin centre or
+            knot. If absent, cloelib uses -1 for the binned model and no such
+            cubic (spline through all the knots) for the splined one.
+        zbin_edges: np.ndarray
+            Redshift bin edges of the binned models.
+        z_i: np.ndarray
+            Redshift knots of the splined models.
+        w_transition: float
+            Smoothing of the bin edges for ``DEBinnedEoSBackground``.
+            ``None`` (default) uses 0.3, ``0`` keeps the bins sharp.
+        fde_transition: float
+            Smoothing of the bin edges for ``DEBinnedDensityBackground``.
+            ``None`` (default) uses 0.3, ``0`` keeps the bins sharp.
         """
         data = data["GCspectro"]
         self.settings = settings["GCspectro"]
@@ -99,6 +143,13 @@ class EuclidLikelihood_GCspectro_Pls:
         self.SpectroPower = SpectroPower
         self.num_mocks = num_mocks
         self.TCM_params = TCM_params
+        self.BackgroundLCDM = BackgroundLCDM
+        self._init_dark_energy(
+            zbin_edges=zbin_edges,
+            z_i=z_i,
+            w_transition=w_transition,
+            fde_transition=fde_transition,
+        )
 
         self._prepare(data)
 
@@ -195,6 +246,40 @@ class EuclidLikelihood_GCspectro_Pls:
             self.TCM_params,
         )
 
+    def _init_dark_energy(self, **options):
+        r"""Selects the dark energy model from the ``Background`` class and
+        checks that the options given in the constructor belong to it.
+
+        Parameters
+        ----------
+        options: dict
+            Redshift nodes and smoothing widths given in the constructor
+        """
+        self.uses_dark_energy_model = (
+            self.SpectroPower.__name__ == "PBJSpectroPowerDarkEnergy"
+        )
+        if not self.uses_dark_energy_model:
+            if (
+                any(value is not None for value in options.values())
+                or self.Background.__name__ in DARK_ENERGY_MODELS
+            ):
+                raise ValueError(
+                    "Binned and splined dark energy need "
+                    "SpectroPower=PBJSpectroPowerDarkEnergy."
+                )
+            return
+
+        model = get_dark_energy_model(self.Background)
+        if self.Perturbations is None or self.BackgroundLCDM is None:
+            raise ValueError(
+                "PBJSpectroPowerDarkEnergy needs Perturbations and "
+                "BackgroundLCDM to build the LCDM linear spectrum."
+            )
+        self.dark_energy_options = check_dark_energy_options(self.Background, **options)
+        self.DELinearPerturbations = getattr(
+            import_module(model["module"]), model["prefix"] + "LinearPerturbations"
+        )
+
     def _prepare(self, data: dict):
         r"""Builds the fiducial cosmology, ingests the raw euclidlib data for
         each redshift bin, and arranges data vectors and covariance matrices
@@ -209,7 +294,11 @@ class EuclidLikelihood_GCspectro_Pls:
         params_fid = self._build_fiducial_cosmology_dictionary(
             data[self.redshifts[0]]["datavec"].fiducial_cosmology
         )
-        self.background_fiducial = self.Background(**params_fid)
+        # The fiducial cosmology is always w0wa
+        Background_fiducial = (
+            self.BackgroundLCDM if self.uses_dark_energy_model else self.Background
+        )
+        self.background_fiducial = Background_fiducial(**params_fid)
         fid_h = params_fid["H0"] / 100.0
 
         self.data = {z: self._build_observable(data[z], fid_h) for z in self.redshifts}
@@ -265,6 +354,28 @@ class EuclidLikelihood_GCspectro_Pls:
             "As": self._BACKGROUND_As,
             "gamma_MG": self._BACKGROUND_GAMMA_MG,
         }
+
+    def _dark_energy_perturbations(self, parameters: dict) -> tuple:
+        r"""Linear perturbations of the binned or splined dark energy model.
+
+        Parameters
+        ----------
+        parameters: dict
+            Parameter dictionary, containing ``w_i`` or ``fde_i`` and, for the
+            f_DE models, optionally ``w0_transition``
+
+        Returns
+        -------
+        linear_lcdm, linear_de: tuple
+            LCDM perturbations, for the PBJ kernels, and dark energy
+            perturbations, for distances and growth
+        """
+        background = build_dark_energy_background(
+            self.Background, self.dark_energy_options, parameters
+        )
+        background_lcdm = build_lcdm_background(self.BackgroundLCDM, parameters)
+        linear_lcdm = self.Perturbations(background_lcdm, np.float64(self.redshifts))
+        return linear_lcdm, self.DELinearPerturbations(background, linear_lcdm)
 
     def _build_observable(self, data_z: dict, fid_h: float) -> dict:
         r"""Rescales units (Mpc/h to Mpc) and assembles the power spectrum
@@ -423,32 +534,42 @@ class EuclidLikelihood_GCspectro_Pls:
             Stacked terms for analytical marginalisation, per redshift bin,
             or ``None`` if ``term_list`` is ``None``
         """
-        background = self.Background(
-            H0=parameters["H0"],
-            Omega_cdm0=parameters["Omega_cdm0"],
-            Omega_b0=parameters["Omega_b0"],
-            Omega_k0=parameters["Omega_k0"],
-            w0=parameters["w0"],
-            wa=parameters["wa"],
-            ns=parameters["ns"],
-            As=parameters["As"],
-            gamma_MG=parameters["gamma_MG"],
-            mnu=parameters["mnu"],
-            N_mnu=parameters["N_mnu"],
-            alpha_s=parameters["alpha_s"],
-        )
-
-        if self.Perturbations is not None and self.NLcode in ["PBJ"]:
-            zs = np.float64(self.redshifts)
-            cosmo_input = self.Perturbations(background, zs)
-        elif self.NLcode in ["COMET"]:
-            cosmo_input = background
+        if self.uses_dark_energy_model:
+            # PBJ kernels from the LCDM linear spectrum, distances and growth
+            # from the dark energy model
+            linear_lcdm, linear_de = self._dark_energy_perturbations(parameters)
+            background = linear_de.background
+            cosmo_input = (linear_lcdm, linear_de)
         else:
-            raise ValueError("Perturbations are required for PBJ, but not for COMET.")
+            background = self.Background(
+                H0=parameters["H0"],
+                Omega_cdm0=parameters["Omega_cdm0"],
+                Omega_b0=parameters["Omega_b0"],
+                Omega_k0=parameters["Omega_k0"],
+                w0=parameters["w0"],
+                wa=parameters["wa"],
+                ns=parameters["ns"],
+                As=parameters["As"],
+                gamma_MG=parameters["gamma_MG"],
+                mnu=parameters["mnu"],
+                N_mnu=parameters["N_mnu"],
+                alpha_s=parameters["alpha_s"],
+            )
+
+            if self.Perturbations is not None and self.NLcode in ["PBJ"]:
+                zs = np.float64(self.redshifts)
+                cosmo_input = (self.Perturbations(background, zs),)
+            elif self.NLcode in ["COMET"]:
+                cosmo_input = (background,)
+            else:
+                raise ValueError(
+                    "Perturbations are required for PBJ, but not for COMET."
+                )
 
         if self.TCM_params:
             if self.NLcode == "PBJ":
-                TCM_perturbations = cosmo_input
+                # The last entry is the dark energy one, if any
+                TCM_perturbations = cosmo_input[-1]
             else:
                 if self.Perturbations is None:
                     raise ValueError(
@@ -522,7 +643,7 @@ class EuclidLikelihood_GCspectro_Pls:
                 }
             )
 
-            power = self.SpectroPower(cosmo_input, RSD_params, redshift=float(z))
+            power = self.SpectroPower(*cosmo_input, RSD_params, redshift=float(z))
             obs = LegendreMultipoles(
                 spectro_power=power,
                 background_fiducial=self.background_fiducial,

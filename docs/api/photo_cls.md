@@ -112,6 +112,30 @@ show_source: true
 
 ---
 
+## Angular Power Spectra (Cls) with binned or splined dark energy
+
+Classes from `cloelike.EuclidLikelihood_photo_Cls_dark_energy`: `EuclidLikelihood_WL_DE`, `EuclidLikelihood_GCph_DE`, `EuclidLikelihood_GGL_DE`, `EuclidLikelihood_3x2pt_DE` and `EuclidLikelihood_2x2pt_DE`. They are the likelihoods above with a different cosmology, built by the mixin below.
+
+### DarkEnergyMixin
+
+::: cloelike.EuclidLikelihood_photo_Cls_dark_energy.DarkEnergyMixin
+options:
+show_source: true
+
+---
+
+## Angular Power Spectra (Cls) with dark scattering
+
+Classes from `cloelike.EuclidLikelihood_photo_Cls_ds`: `EuclidLikelihood_WL_DS`, `EuclidLikelihood_GCph_DS`, `EuclidLikelihood_GGL_DS`, `EuclidLikelihood_3x2pt_DS` and `EuclidLikelihood_2x2pt_DS`. They are the likelihoods above with a different cosmology, built by the mixin below.
+
+### DarkScatteringMixin
+
+::: cloelike.EuclidLikelihood_photo_Cls_ds.DarkScatteringMixin
+options:
+show_source: true
+
+---
+
 ## Two-Point Correlation Functions (2PCF)
 
 Classes from `cloelike.EuclidLikelihood_photo_2pcf`, computing likelihoods in real space (ξ₊, ξ₋, w, γₜ).
